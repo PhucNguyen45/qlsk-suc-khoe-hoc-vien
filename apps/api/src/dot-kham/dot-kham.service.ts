@@ -10,7 +10,9 @@ export class DotKhamService {
 
   list(user: SessionUser) {
     return withSession(this.pool, user, async (tx) => {
-      const r = await new sql.Request(tx).query(`SELECT * FROM dbo.DOT_KHAM ORDER BY NgayBatDau DESC`);
+      const r = await new sql.Request(tx).query(
+        `SELECT * FROM dbo.DOT_KHAM ORDER BY NgayBatDau DESC`,
+      );
       return r.recordset;
     });
   }
@@ -26,8 +28,7 @@ export class DotKhamService {
         .input('bd', sql.Date, dto.ngayBatDau)
         .input('kt', sql.Date, dto.ngayKetThuc)
         .input('han', sql.Date, dto.thoiHanXacNhan ?? null)
-        .input('nguoi', sql.Int, user.idNd)
-        .query<{ ID_DK: number }>(`
+        .input('nguoi', sql.Int, user.idNd).query<{ ID_DK: number }>(`
           INSERT INTO dbo.DOT_KHAM (TenDot, LoaiDot, NgayBatDau, NgayKetThuc, ThoiHanXacNhan, ID_NguoiTao)
           OUTPUT inserted.ID_DK
           VALUES (@ten, @loai, @bd, @kt, @han, @nguoi)`);
@@ -48,8 +49,7 @@ export class DotKhamService {
           .input('dk', sql.Int, idDk)
           .input('td', sql.Int, item.idTd)
           .input('gio', sql.DateTime2, new Date(item.ngayGioKham))
-          .input('gui', sql.DateTime2, new Date())
-          .query(`
+          .input('gui', sql.DateTime2, new Date()).query(`
             INSERT INTO dbo.LICH_DOT_KHAM (ID_DK, ID_TD, NgayGioKham, NgayGui)
             VALUES (@dk, @td, @gio, @gui)`);
       }

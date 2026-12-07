@@ -1,8 +1,20 @@
 import { Type } from 'class-transformer';
-import { ArrayMaxSize, ArrayMinSize, IsDateString, IsIn, IsInt, IsOptional, IsString, MaxLength, MinLength, ValidateNested } from 'class-validator';
+import {
+  ArrayMaxSize,
+  ArrayMinSize,
+  IsDateString,
+  IsIn,
+  IsInt,
+  IsOptional,
+  IsString,
+  MaxLength,
+  MinLength,
+  ValidateNested,
+} from 'class-validator';
+import { Trim } from '../common/transforms';
 
 export class CreateDotKhamDto {
-  @IsString() @MinLength(1) @MaxLength(150) tenDot!: string;
+  @Trim() @IsString() @MinLength(1) @MaxLength(150) tenDot!: string;
   @IsIn(['DAU_VAO', 'DINH_KY']) loaiDot!: 'DAU_VAO' | 'DINH_KY';
   @IsDateString() ngayBatDau!: string;
   @IsDateString() ngayKetThuc!: string;
@@ -15,7 +27,9 @@ export class LichItemDto {
 }
 
 export class GuiLichDto {
-  @ValidateNested({ each: true }) @Type(() => LichItemDto)
-  @ArrayMinSize(1) @ArrayMaxSize(50)
+  @ValidateNested({ each: true })
+  @Type(() => LichItemDto)
+  @ArrayMinSize(1)
+  @ArrayMaxSize(50)
   lich!: LichItemDto[];
 }

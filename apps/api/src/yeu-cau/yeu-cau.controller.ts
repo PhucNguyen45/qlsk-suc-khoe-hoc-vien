@@ -1,7 +1,7 @@
-import { Body, Controller, Get, Param, ParseIntPipe, Patch, Post, Query } from '@nestjs/common';
+import { Body, Controller, Get, Patch, Post, Query } from '@nestjs/common';
 import { YeuCauService } from './yeu-cau.service';
 import { CreateYeuCauDto, KetQuaTomTatDto, TrangThaiYeuCauDto } from './yeu-cau.dto';
-import { CurrentUser, Roles } from '../common/decorators';
+import { CurrentUser, IdParam, Roles } from '../common/decorators';
 import { PagingQuery } from '../common/paging';
 import type { SessionUser } from '../db/session';
 
@@ -17,31 +17,39 @@ export class YeuCauController {
 
   @Roles('QUAN_Y_TD', 'BAC_SI')
   @Get()
-  list(@CurrentUser() user: SessionUser, @Query() paging: PagingQuery, @Query('trangThai') tt?: string) {
+  list(
+    @CurrentUser() user: SessionUser,
+    @Query() paging: PagingQuery,
+    @Query('trangThai') tt?: string,
+  ) {
     return this.svc.list(user, paging, tt);
   }
 
   @Roles('QUAN_Y_TD', 'BAC_SI')
   @Get(':id')
-  detail(@CurrentUser() user: SessionUser, @Param('id', ParseIntPipe) id: number) {
+  detail(@CurrentUser() user: SessionUser, @IdParam() id: number) {
     return this.svc.detail(user, id);
   }
 
   @Roles('QUAN_Y_TD', 'BAC_SI')
   @Patch(':id/trang-thai')
-  changeStatus(@CurrentUser() user: SessionUser, @Param('id', ParseIntPipe) id: number, @Body() dto: TrangThaiYeuCauDto) {
+  changeStatus(
+    @CurrentUser() user: SessionUser,
+    @IdParam() id: number,
+    @Body() dto: TrangThaiYeuCauDto,
+  ) {
     return this.svc.changeStatus(user, id, dto);
   }
 
   @Roles('BAC_SI')
   @Post(':id/ket-qua')
-  ketQua(@CurrentUser() user: SessionUser, @Param('id', ParseIntPipe) id: number, @Body() dto: KetQuaTomTatDto) {
-    return this.svc.ketQuaTomTat(user, dto, id);
+  ketQua(@CurrentUser() user: SessionUser, @IdParam() id: number, @Body() dto: KetQuaTomTatDto) {
+    return this.svc.ketQuaTomTat(user, id, dto);
   }
 
   @Roles('QUAN_Y_TD', 'BAC_SI')
   @Get(':id/ket-qua')
-  getKetQua(@CurrentUser() user: SessionUser, @Param('id', ParseIntPipe) id: number) {
+  getKetQua(@CurrentUser() user: SessionUser, @IdParam() id: number) {
     return this.svc.getKetQua(user, id);
   }
 }

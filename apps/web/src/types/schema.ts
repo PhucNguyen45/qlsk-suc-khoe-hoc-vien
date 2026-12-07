@@ -11,12 +11,7 @@ export type TrangThaiDot = 'NHAP' | 'DA_GUI' | 'DANG_KHAM' | 'DA_DONG'; // DOT_K
 export type TrangThaiXacNhanLich = 'CHO_XAC_NHAN' | 'DA_XAC_NHAN'; // LICH_DOT_KHAM.TrangThaiXacNhan
 export type MucDo = 'THUONG' | 'KHAN'; // YEU_CAU_KHAM.MucDo
 export type TrangThaiYeuCau =
-  | 'DA_GUI'
-  | 'DA_TIEP_NHAN'
-  | 'TRA_LAI'
-  | 'DANG_KHAM'
-  | 'DA_CO_KET_QUA'
-  | 'DA_HUY'; // YEU_CAU_KHAM.TrangThai
+  'DA_GUI' | 'DA_TIEP_NHAN' | 'TRA_LAI' | 'DANG_KHAM' | 'DA_CO_KET_QUA' | 'DA_HUY'; // YEU_CAU_KHAM.TrangThai
 export type TrangThaiPhieu = 'DANG_KHAM' | 'CHO_DUYET' | 'DA_DUYET' | 'TRA_LAI'; // PHIEU_KHAM.TrangThai
 export type LoaiKham = 'NGOAI_TRU' | 'NOI_TRU'; // LUOT_KHAM.LoaiKham
 export type LoaiSucKhoe = 1 | 2 | 3 | 4 | 5 | 6; // PHIEU_KHAM.LoaiSucKhoe (CK 1–6)
@@ -64,6 +59,41 @@ export interface VTdKetQuaTomTat {
   CanTheoDoi: boolean;
   CanChuyenTuyen: boolean;
   NgayTra: string;
+}
+
+export interface DonVi {
+  ID_DV: number;
+  TenDV: string;
+  CapDV: CapDonVi;
+  ID_DV_Cha: number | null;
+}
+
+// HOC_VIEN cho cán bộ bệnh xá; quân y tiểu đoàn chỉ nhận các cột của VTdHocVien
+export interface HocVienRow extends VTdHocVien {
+  NgaySinh?: string;
+  GioiTinh?: GioiTinh;
+  CapBac?: string | null;
+  SoBHYT?: string | null;
+  SDT?: string | null;
+  DiUng?: string | null;
+}
+
+export interface LichSuYeuCau {
+  TrangThaiCu: TrangThaiYeuCau | null;
+  TrangThaiMoi: TrangThaiYeuCau;
+  ThoiDiem: string;
+  ID_ND: number;
+}
+
+// GET /yeu-cau/:id. Các trường triệu chứng, sinh hiệu chỉ trả cho bác sĩ.
+export interface YeuCauChiTiet extends VTdYeuCau {
+  lichSu: LichSuYeuCau[];
+  TrieuChung?: string;
+  NgayBatDauTrieuChung?: string | null;
+  NhietDo?: number | null;
+  Mach?: number | null;
+  HuyetAp?: string | null;
+  TienSuBoSung?: string | null;
 }
 
 // Dòng trong view v_BaoCao_LoaiSucKhoe
@@ -116,7 +146,7 @@ export interface NguoiDung {
 }
 
 export interface NhatKy {
-  ID_NK: number;
+  ID_NK: string; // BIGINT: driver trả về dạng chuỗi
   ThoiDiem: string; // DATETIME2
   ID_ND: number | null;
   TenDangNhap: string | null;

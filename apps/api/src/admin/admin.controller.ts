@@ -1,7 +1,7 @@
-import { Body, Controller, Get, Param, ParseIntPipe, Patch, Post, Query } from '@nestjs/common';
+import { Body, Controller, Get, Patch, Post, Query } from '@nestjs/common';
 import { AdminService } from './admin.service';
 import { CreateTaiKhoanDto, UpdateTaiKhoanDto } from './admin.dto';
-import { CurrentUser, Roles } from '../common/decorators';
+import { CurrentUser, IdParam, Roles } from '../common/decorators';
 import { PagingQuery } from '../common/paging';
 import type { SessionUser } from '../db/session';
 
@@ -29,13 +29,13 @@ export class AdminController {
 
   @Roles('QUAN_TRI')
   @Patch('tai-khoan/:id')
-  update(@CurrentUser() user: SessionUser, @Param('id', ParseIntPipe) id: number, @Body() dto: UpdateTaiKhoanDto) {
+  update(@CurrentUser() user: SessionUser, @IdParam() id: number, @Body() dto: UpdateTaiKhoanDto) {
     return this.svc.updateTaiKhoan(user, id, dto);
   }
 
   @Roles('QUAN_TRI')
   @Get('nhat-ky')
   nhatKy(@CurrentUser() user: SessionUser, @Query() paging: PagingQuery) {
-    return this.svc.nhatKy(user, paging.page, paging.size);
+    return this.svc.nhatKy(user, paging);
   }
 }

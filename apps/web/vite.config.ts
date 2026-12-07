@@ -1,5 +1,5 @@
-import react from '@vitejs/plugin-react'
-import { defineConfig } from 'vitest/config'
+import react from '@vitejs/plugin-react';
+import { defineConfig } from 'vitest/config';
 
 // Frontend gọi API qua cùng origin (/api) để cookie httpOnly hoạt động.
 export default defineConfig({
@@ -14,4 +14,4 @@ export default defineConfig({
     globals: false,
     setupFiles: ['./src/test/setup.ts'],
   },
-})
+});

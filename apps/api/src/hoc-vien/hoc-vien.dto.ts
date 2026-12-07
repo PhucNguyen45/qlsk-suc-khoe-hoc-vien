@@ -1,7 +1,17 @@
-import { IsDateString, IsIn, IsInt, IsOptional, IsString, Matches, MaxLength, MinLength } from 'class-validator';
+import {
+  IsDateString,
+  IsIn,
+  IsInt,
+  IsOptional,
+  IsString,
+  Matches,
+  MaxLength,
+  MinLength,
+} from 'class-validator';
+import { Trim } from '../common/transforms';
 
 export class CreateHocVienDto {
-  @IsString() @MinLength(1) @MaxLength(100) hoTen!: string;
+  @Trim() @IsString() @MinLength(1) @MaxLength(100) hoTen!: string;
   @IsDateString() ngaySinh!: string;
   @IsIn(['NAM', 'NU']) gioiTinh!: 'NAM' | 'NU';
   @IsOptional() @IsString() @MaxLength(30) capBac?: string;

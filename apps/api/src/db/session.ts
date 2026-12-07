@@ -1,6 +1,8 @@
 import sql from 'mssql';
 
-export type Role = 'VAN_THU' | 'BAC_SI' | 'CHU_NHIEM' | 'QUAN_TRI' | 'QUAN_Y_TD';
+// NGUOI_DUNG.VaiTro
+export const ROLES = ['VAN_THU', 'BAC_SI', 'CHU_NHIEM', 'QUAN_TRI', 'QUAN_Y_TD'] as const;
+export type Role = (typeof ROLES)[number];
 
 export interface SessionUser {
   idNd: number;
@@ -17,32 +19,27 @@ export interface SessionUser {
  */
 export async function withSession<T>(
   pool: sql.ConnectionPool,
-  user: SessionUser | null,
+  user: SessionUser,
   fn: (tx: sql.Transaction) => Promise<T>,
 ): Promise<T> {
   const tx = new sql.Transaction(pool);
   await tx.begin();
   try {
-    const r = new sql.Request(tx);
-    r.input('idNd', sql.Int, user?.idNd ?? null);
-    r.input('vaiTro', sql.VarChar(20), user?.vaiTro ?? null);
-    r.input('idTd', sql.Int, user?.idTd ?? null);
-    await r.query(`
-      EXEC sp_set_session_context N'ID_ND', @idNd;
-      EXEC sp_set_session_context N'VAI_TRO', @vaiTro;
-      EXEC sp_set_session_context N'ID_TD', @idTd;
-      EXEC sp_set_session_context N'LY_DO_SUA', NULL;
-    `);
+    await new sql.Request(tx)
+      .input('idNd', sql.Int, user.idNd)
+      .input('vaiTro', sql.VarChar(20), user.vaiTro)
+      .input('idTd', sql.Int, user.idTd).query(`
+        EXEC sp_set_session_context N'ID_ND', @idNd;
+        EXEC sp_set_session_context N'VAI_TRO', @vaiTro;
+        EXEC sp_set_session_context N'ID_TD', @idTd;
+        EXEC sp_set_session_context N'LY_DO_SUA', NULL;
+      `);
     const result = await fn(tx);
     await tx.commit();
     return result;
   } catch (err) {
+    // Thủ tục có thể đã tự ROLLBACK; lỗi rollback lần hai không che lỗi gốc
     await tx.rollback().catch(() => undefined);
     throw err;
   }
-}
-
-/** Tạo sql.Request gắn với transaction, dùng để truyền tham số dễ đọc. */
-export function req(tx: sql.Transaction): sql.Request {
-  return new sql.Request(tx);
 }

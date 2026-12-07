@@ -1,5 +1,6 @@
 import { Module } from '@nestjs/common';
-import { DotKhamController, LichController } from './dot-kham.controller';
+import { DotKhamController } from './dot-kham.controller';
+import { LichController } from './lich.controller';
 import { DotKhamService } from './dot-kham.service';
 import { LichService } from './lich.service';
 

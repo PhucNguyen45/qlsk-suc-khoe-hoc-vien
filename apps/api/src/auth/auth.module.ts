@@ -3,11 +3,14 @@ import { JwtModule } from '@nestjs/jwt';
 import { APP_GUARD } from '@nestjs/core';
 import { AuthController } from './auth.controller';
 import { AuthService } from './auth.service';
-import { JwtAuthGuard, RolesGuard } from './auth.guard';
+import { JwtAuthGuard } from './jwt-auth.guard';
+import { RolesGuard } from './roles.guard';
 import { env } from '../config/env';
 
 @Module({
-  imports: [JwtModule.register({ secret: env.jwtSecret, signOptions: { expiresIn: '8h' } })],
+  imports: [
+    JwtModule.register({ secret: env.jwtSecret, signOptions: { expiresIn: env.sessionSeconds } }),
+  ],
   controllers: [AuthController],
   providers: [
     AuthService,

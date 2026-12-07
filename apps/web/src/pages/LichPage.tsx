@@ -1,28 +1,26 @@
-import { Button } from 'antd';
 import type { ColumnsType } from 'antd/es/table';
 import { QueryTable } from '../components/QueryTable';
-import { useApiAction } from '../api/mutate';
+import { StatusTag } from '../components/StatusTag';
+import { formatDate, formatDateTime } from '../format';
+import { LOAI_DOT, XAC_NHAN_LICH, locCot } from '../labels';
 import type { VTdLichDotKham } from '../types/schema';
-
-function XacNhan({ idLich }: { idLich: number }) {
-  const mut = useApiAction<number>({
-    method: 'POST',
-    path: (id) => `/lich/${id}/xac-nhan`,
-    invalidate: ['lich'],
-    successText: 'Đã xác nhận lịch khám',
-  });
-  return <Button type="link" loading={mut.isPending} onClick={() => mut.mutate(idLich)}>Xác nhận</Button>;
-}
+import { XacNhanLich } from './XacNhanLich';
 
 const columns: ColumnsType<VTdLichDotKham> = [
   { title: 'Đợt khám', dataIndex: 'TenDot' },
-  { title: 'Loại', dataIndex: 'LoaiDot' },
-  { title: 'Thời gian khám', dataIndex: 'NgayGioKham' },
-  { title: 'Xác nhận', dataIndex: 'TrangThaiXacNhan' },
-  { title: 'Hạn xác nhận', dataIndex: 'ThoiHanXacNhan' },
+  { title: 'Loại', dataIndex: 'LoaiDot', render: (v) => <StatusTag map={LOAI_DOT} value={v} /> },
+  { title: 'Thời gian khám', dataIndex: 'NgayGioKham', render: formatDateTime },
+  {
+    title: 'Xác nhận',
+    dataIndex: 'TrangThaiXacNhan',
+    render: (v) => <StatusTag map={XAC_NHAN_LICH} value={v} />,
+    ...locCot<VTdLichDotKham>(XAC_NHAN_LICH, 'TrangThaiXacNhan'),
+  },
+  { title: 'Hạn xác nhận', dataIndex: 'ThoiHanXacNhan', render: formatDate },
   {
     title: 'Thao tác',
-    render: (_, r) => (r.TrangThaiXacNhan === 'CHO_XAC_NHAN' ? <XacNhan idLich={r.ID_LICH} /> : null),
+    render: (_, r) =>
+      r.TrangThaiXacNhan === 'CHO_XAC_NHAN' ? <XacNhanLich idLich={r.ID_LICH} /> : null,
   },
 ];
 
@@ -34,6 +32,7 @@ export function LichPage() {
       path="/lich/cua-toi"
       columns={columns}
       rowKey="ID_LICH"
+      emptyText="Chưa có lịch khám nào được gửi"
     />
   );
 }

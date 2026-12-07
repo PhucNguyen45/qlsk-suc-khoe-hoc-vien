@@ -3,11 +3,15 @@ import sql from 'mssql';
 import { DB_POOL } from '../db/db.module';
 import { withSession, type SessionUser } from '../db/session';
 import { offsetOf, type PagingQuery } from '../common/paging';
+import { assertCungHocVien } from '../common/ownership';
 import type { CreateYeuCauDto, KetQuaTomTatDto, TrangThaiYeuCauDto } from './yeu-cau.dto';
 
-// Cùng tập cột với v_TD_YeuCau để frontend dùng một kiểu dữ liệu
-const COLS = `yc.ID_YC, yc.ID_TD, yc.ID_HV, hv.HoTen, yc.NgayTao, yc.MucDo, yc.TrangThai,
-              yc.LyDoTraLai, yc.LyDoHuy, yc.ID_NguoiTiepNhan`;
+// Bệnh xá đọc bảng gốc: cùng các cột của v_TD_YeuCau (để frontend dùng một kiểu), thêm người tiếp nhận.
+// Quân y tiểu đoàn đọc view; view không có cột ID_NguoiTiepNhan.
+const NGUON_BENH_XA = `(
+  SELECT y.ID_YC, y.ID_TD, y.ID_HV, h.HoTen, y.NgayTao, y.MucDo, y.TrangThai,
+         y.LyDoTraLai, y.LyDoHuy, y.ID_NguoiTiepNhan
+  FROM dbo.YEU_CAU_KHAM AS y JOIN dbo.HOC_VIEN AS h ON h.ID_HV = y.ID_HV)`;
 
 @Injectable()
 export class YeuCauService {
@@ -34,16 +38,12 @@ export class YeuCauService {
 
   list(user: SessionUser, paging: PagingQuery, trangThai?: string) {
     return withSession(this.pool, user, async (tx) => {
-      const isQytd = user.vaiTro === 'QUAN_Y_TD';
-      const from = isQytd
-        ? 'dbo.v_TD_YeuCau AS yc JOIN dbo.HOC_VIEN AS hv ON hv.ID_HV = yc.ID_HV'
-        : 'dbo.YEU_CAU_KHAM AS yc JOIN dbo.HOC_VIEN AS hv ON hv.ID_HV = yc.ID_HV';
+      const from = user.vaiTro === 'QUAN_Y_TD' ? 'dbo.v_TD_YeuCau' : NGUON_BENH_XA;
       const r = await new sql.Request(tx)
         .input('tt', sql.VarChar(15), trangThai ?? null)
         .input('off', sql.Int, offsetOf(paging))
-        .input('size', sql.Int, paging.size)
-        .query(`
-          SELECT ${COLS} FROM ${from}
+        .input('size', sql.Int, paging.size).query(`
+          SELECT * FROM ${from} AS yc
           WHERE (@tt IS NULL OR yc.TrangThai = @tt)
           ORDER BY CASE yc.MucDo WHEN 'KHAN' THEN 0 ELSE 1 END, yc.NgayTao
           OFFSET @off ROWS FETCH NEXT @size ROWS ONLY`);
@@ -55,12 +55,23 @@ export class YeuCauService {
     return withSession(this.pool, user, async (tx) => {
       const r = await new sql.Request(tx)
         .input('id', sql.Int, id)
-        .query(`SELECT ${COLS} FROM dbo.YEU_CAU_KHAM AS yc JOIN dbo.HOC_VIEN AS hv ON hv.ID_HV = yc.ID_HV WHERE yc.ID_YC = @id`);
+        .query(`SELECT * FROM ${NGUON_BENH_XA} AS yc WHERE yc.ID_YC = @id`);
       if (r.recordset.length === 0) throw new NotFoundException('Không tìm thấy yêu cầu khám');
+
+      // Triệu chứng và sinh hiệu chỉ trả cho bác sĩ
+      const trieuChung =
+        user.vaiTro === 'BAC_SI'
+          ? await new sql.Request(tx).input('id', sql.Int, id).query(`
+              SELECT TrieuChung, NgayBatDauTrieuChung, NhietDo, Mach, HuyetAp, TienSuBoSung
+              FROM dbo.YEU_CAU_KHAM WHERE ID_YC = @id`)
+          : undefined;
+
       const ls = await new sql.Request(tx)
         .input('id', sql.Int, id)
-        .query(`SELECT TrangThaiCu, TrangThaiMoi, ThoiDiem, ID_ND FROM dbo.LICH_SU_YEU_CAU WHERE ID_YC = @id ORDER BY ThoiDiem, ID_LS`);
-      return { ...r.recordset[0], lichSu: ls.recordset };
+        .query(
+          `SELECT TrangThaiCu, TrangThaiMoi, ThoiDiem, ID_ND FROM dbo.LICH_SU_YEU_CAU WHERE ID_YC = @id ORDER BY ThoiDiem, ID_LS`,
+        );
+      return { ...r.recordset[0], ...trieuChung?.recordset[0], lichSu: ls.recordset };
     });
   }
 
@@ -79,8 +90,16 @@ export class YeuCauService {
     });
   }
 
-  ketQuaTomTat(user: SessionUser, dto: KetQuaTomTatDto, id: number) {
+  ketQuaTomTat(user: SessionUser, id: number, dto: KetQuaTomTatDto) {
     return withSession(this.pool, user, async (tx) => {
+      if (dto.idLk !== undefined) {
+        const yc = await new sql.Request(tx)
+          .input('id', sql.Int, id)
+          .query<{ ID_HV: number }>(`SELECT ID_HV FROM dbo.YEU_CAU_KHAM WHERE ID_YC = @id`);
+        // Không tìm thấy yêu cầu thì để thủ tục báo lỗi như bình thường
+        if (yc.recordset[0])
+          await assertCungHocVien(tx, 'LUOT_KHAM', dto.idLk, yc.recordset[0].ID_HV);
+      }
       await new sql.Request(tx)
         .input('ID_YC', sql.Int, id)
         .input('ID_BS', sql.Int, user.idNd)

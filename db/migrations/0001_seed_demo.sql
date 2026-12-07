@@ -142,9 +142,10 @@ INSERT INTO dbo.DOT_KHAM (TenDot, LoaiDot, NgayBatDau, NgayKetThuc, ThoiHanXacNh
 VALUES (N'Khám định kỳ đợt 1 năm 2026', 'DINH_KY', '2026-12-10', '2026-12-31', '2026-12-20', 'DA_GUI', 1);
 GO
 
+-- Thời điểm lưu theo UTC như dữ liệu do hệ thống ghi: 01:00 là 08:00 giờ Việt Nam
 INSERT INTO dbo.LICH_DOT_KHAM (ID_DK, ID_TD, NgayGioKham, TrangThaiXacNhan, NgayGui) VALUES
-    (1, 1, '2026-12-15 08:00', 'CHO_XAC_NHAN', '2026-12-07 09:00'),  -- TD1
-    (1, 2, '2026-12-16 08:00', 'CHO_XAC_NHAN', '2026-12-07 09:00');  -- TD2
+    (1, 1, '2026-12-15 01:00', 'CHO_XAC_NHAN', '2026-12-07 02:00'),  -- TD1
+    (1, 2, '2026-12-16 01:00', 'CHO_XAC_NHAN', '2026-12-07 02:00');  -- TD2
 GO
 
 /* ----------------------------------------------------------------------------

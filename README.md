@@ -1,4 +1,6 @@
-# QLSK — Quản lý hồ sơ sức khỏe học viên
+<img src="apps/web/public/logo-mta.png" alt="Logo Học viện Kỹ thuật Quân sự" width="110">
+
+# Hệ thống quản lý sức khỏe học viên
 
 Hệ thống thông tin quản lý hồ sơ sức khỏe học viên tại Bệnh xá Khu A — Học viện Kỹ thuật Quân sự.
 
@@ -8,7 +10,7 @@ Hệ thống thông tin quản lý hồ sơ sức khỏe học viên tại Bện
 ![SQL Server](https://img.shields.io/badge/SQL_Server-2022-CC2927?logo=microsoftsqlserver&logoColor=white)
 ![Trạng thái](https://img.shields.io/badge/status-in%20progress-yellow)
 
-> **Trạng thái hiện tại:** CSDL, seed, login ứng dụng và Docker Compose đã chạy được. API NestJS và giao diện React đã có mã và build được; một phần luồng đã kiểm thử bằng HTTP. Các màn hình thao tác đã có form; chưa có kịch bản Playwright, và chưa có màn hình nhập lượt khám/kết quả cho bác sĩ. Chi tiết ở mục [Trạng thái dự án](#trạng-thái-dự-án).
+> **Trạng thái hiện tại:** CSDL, Docker Compose, API và giao diện web chạy được. Bác sĩ chưa có màn hình lượt khám, phiếu khám và đơn thuốc (API đã có). Chi tiết ở mục [Trạng thái dự án](#trạng-thái-dự-án).
 
 ## Mục lục
 
@@ -20,9 +22,10 @@ Hệ thống thông tin quản lý hồ sơ sức khỏe học viên tại Bện
 - [Công nghệ](#công-nghệ)
 - [Cấu trúc thư mục](#cấu-trúc-thư-mục)
 - [Yêu cầu hệ thống](#yêu-cầu-hệ-thống)
-- [Cài đặt và chạy cơ sở dữ liệu](#cài-đặt-và-chạy-cơ-sở-dữ-liệu)
+- [Cài đặt và chạy](#cài-đặt-và-chạy)
 - [Biến môi trường](#biến-môi-trường)
 - [Tài khoản demo](#tài-khoản-demo)
+- [Giao diện](#giao-diện)
 - [Kiểm thử](#kiểm-thử)
 - [Kịch bản demo](#kịch-bản-demo)
 - [Lộ trình](#lộ-trình)
@@ -54,9 +57,9 @@ Dự án nghiên cứu, phân tích và thiết kế một hệ thống thông t
 | CSDL SQL Server | ✅ | 21 bảng, 6 view, 5 thủ tục, 2 trigger, RLS, 5 role; schema trong `db/qlsk_schema_sqlserver.sql` không chỉnh sửa |
 | Migration và seed | ✅ | `db/migrations/0001_seed_demo.sql` (dữ liệu giả lập), `0002_login_app.sql` (login `qlsk_app`) |
 | Docker Compose | ✅ | Service `mssql` và `mssql-init` (chạy migration); không cần shell trên máy Windows |
-| API NestJS (`apps/api`) | 🟡 | Đã có auth, phạm vi tiểu đoàn, các nhóm endpoint của Task 6–12; đã kiểm thử bằng HTTP cho các luồng chính. Bộ test Jest chưa chạy được (xem dưới) |
-| Web React (`apps/web`) | 🟡 | Đăng nhập, layout theo vai trò, danh sách và form thao tác của từng vai trò (tạo học viên, đợt khám, gửi lịch, xác nhận lịch, lập yêu cầu, đổi trạng thái, duyệt phiếu, tạo/khóa tài khoản). Chưa có màn nhập lượt khám, kết quả tóm tắt, đơn thuốc, gửi duyệt phiếu |
-| Kiểm thử tự động | 🟡 | Jest e2e (`apps/api/test`): 18/18 đạt trên CSDL Docker. Vitest: 2/2 đạt. Playwright: chưa có |
+| API NestJS (`apps/api`) | ✅ | Auth, phạm vi tiểu đoàn, các nhóm endpoint của Task 6–12, có test e2e |
+| Web React (`apps/web`) | 🟡 | Trang tổng quan theo vai trò, biểu đồ, danh sách có tìm kiếm và lọc, ngăn chi tiết, form thao tác (học viên, đợt khám, lịch, yêu cầu khám, kết quả tóm tắt, duyệt phiếu, tài khoản). Chưa có màn lượt khám, phiếu khám, đơn thuốc |
+| Kiểm thử tự động | 🟡 | Jest e2e (API): 31/31 đạt trên CSDL mới tạo. Vitest (web): 9/9 đạt. Chưa có kịch bản trình duyệt trong repo |
 
 Bảng đối chiếu 16 mô đun với báo cáo nằm ở Bảng 5.2; README này không tuyên bố mô đun nào hoàn thành khi chưa chạy được.
 
@@ -114,12 +117,12 @@ Trình duyệt (React 19 + Vite + TypeScript)
     ▼
 NestJS 11 API  (/api)
   ├─ AuthModule       đăng nhập, khóa sau 5 lần sai, JWT
-  ├─ Guards           JwtAuthGuard → RolesGuard → ScopeGuard (ID_TD)
+  ├─ Guards           JwtAuthGuard → RolesGuard (vai trò)
   ├─ DbModule         pool mssql; withSession() đặt SESSION_CONTEXT
   ├─ Nghiệp vụ        đợt khám, lịch, học viên, yêu cầu khám
   ├─ Khám             lượt khám, kết quả tóm tắt, phiếu khám, đơn thuốc
   └─ Báo cáo · Nhật ký · Quản trị
-    │  mssql (login qlsk_app, quyền hẹp theo role r_*)
+    │  mssql (login qlsk_app, thành viên của cả 5 role r_*)
     ▼
 SQL Server 2022 (Docker) — database QL_SucKhoe_HocVien
   ├─ 21 bảng, 6 view, 5 thủ tục usp_*, 2 trigger
@@ -129,7 +132,7 @@ SQL Server 2022 (Docker) — database QL_SucKhoe_HocVien
 
 Nguyên tắc bảo vệ dữ liệu:
 
-- **Hai lớp chặn quyền.** RLS chỉ là lớp thứ hai; lớp thứ nhất là code NestJS: `RolesGuard` chặn theo vai trò trên từng route, `ScopeGuard` kiểm tra mọi tham số `ID_HV`, `ID_YC`, `ID_LICH` thuộc `ID_TD` của người dùng. Ngoài phạm vi trả **404** thay vì 403 để không lộ sự tồn tại của hồ sơ.
+- **Hai lớp chặn quyền.** Backend (`RolesGuard`) chặn theo vai trò trên từng route. Phạm vi tiểu đoàn do CSDL chặn: RLS lọc theo `SESSION_CONTEXT`, quân y tiểu đoàn đọc qua view `v_TD_*`, và thủ tục `usp_*` kiểm tra lại. Hồ sơ ngoài phạm vi bị RLS ẩn nên API trả **404**, không lộ sự tồn tại. Vì `qlsk_app` thuộc cả 5 role, các `GRANT` theo role chưa tạo ra giới hạn riêng cho từng người dùng.
 - **`SESSION_CONTEXT` theo từng request.** `SESSION_CONTEXT` gắn với connection, còn pool đổi connection giữa các request. Vì vậy mỗi request mở một transaction, đặt `ID_ND`, `VAI_TRO`, `ID_TD` ngay đầu transaction rồi mới gọi thủ tục/truy vấn. Không dùng `@read_only = 1` để connection trả về pool vẫn đặt lại được.
 - **Nghiệp vụ nằm trong thủ tục.** Backend gọi `usp_*` cho các chuyển trạng thái thay vì viết lại logic; thủ tục kiểm tra vai trò, cặp chuyển trạng thái hợp lệ và ghi lịch sử + nhật ký trong cùng giao dịch.
 - **Nhật ký chỉ ghi thêm.** Trigger `trg_NhatKy_ChanSuaXoa` chặn `UPDATE`/`DELETE` trên `NHAT_KY`; trigger `trg_PhieuKham_KhoaSauDuyet` chặn sửa phiếu đã duyệt trừ khi có `LY_DO_SUA` trong session context.
@@ -154,7 +157,7 @@ Nguyên tắc bảo vệ dữ liệu:
 | API | Node.js 22 LTS, NestJS 11, `mssql` (tedious) | Gọi trực tiếp thủ tục và view; không dùng ORM vì schema dựa vào RLS và `SESSION_CONTEXT` |
 | Xác thực | `@nestjs/jwt`, cookie-parser, `@node-rs/argon2` | JWT `HttpOnly; SameSite=Strict`, hết hạn 8 giờ; mật khẩu băm argon2id |
 | CSDL | SQL Server 2022 (Docker) | Yêu cầu SQL Server 2016 SP1+; database `QL_SucKhoe_HocVien` |
-| Kiểm thử | Jest + supertest, Vitest + Testing Library, Playwright | E2E chạy trên CSDL Docker; Playwright chạy kịch bản demo |
+| Kiểm thử | Jest + supertest, Vitest + Testing Library | E2E chạy trên CSDL Docker |
 
 ## Cấu trúc thư mục
 
@@ -162,10 +165,11 @@ Nguyên tắc bảo vệ dữ liệu:
 health-management/
 ├─ apps/
 │  ├─ api/                         NestJS 11 (TypeScript)
-│  │  ├─ src/                      auth, db (pool + withSession), các module nghiệp vụ
-│  │  └─ test/                     Jest + supertest (e2e trên CSDL Docker)
+│  │  ├─ src/                      auth, db (pool + withSession), common, các module nghiệp vụ
+│  │  ├─ test/                     Jest + supertest (e2e trên CSDL Docker)
+│  │  └─ .env.example              mẫu cấu hình API
 │  └─ web/                         React 19 + Vite (TypeScript)
-│     └─ src/                      auth, api client, pages, types/schema.ts
+│     └─ src/                      auth, api, components, hooks, layout, pages, routes.tsx, types/
 ├─ db/
 │  ├─ qlsk_schema_sqlserver.sql    schema gốc, không chỉnh sửa (migration 0000)
 │  ├─ migrate.sh                   runner chạy trong container mssql-init
@@ -178,6 +182,8 @@ health-management/
 │  └─ bao-cao/                     báo cáo bài tập lớn, sơ đồ BFD
 ├─ docker-compose.yml              service mssql + mssql-init
 ├─ .env.example                    khai báo hai biến mật khẩu (không chứa giá trị)
+├─ .prettierrc.json                kiểu trình bày mã chung (npm run format)
+├─ requirements.txt                môi trường cần có và phiên bản đã kiểm thử
 └─ README.md
 ```
 
@@ -192,7 +198,7 @@ health-management/
 | Docker | Docker Engine 24+ hoặc Docker Desktop |
 | SQL Server | Image `mcr.microsoft.com/mssql/server:2022-latest` (đã kiểm thử với `16.0.4315.2`, CU27-GDR) |
 | Bộ nhớ | Tối thiểu 2 GB cấp cho container SQL Server (khuyến nghị 4 GB) |
-| Cổng | `1433` cho SQL Server; `3000` cho API; `5173` cho Vite (dự kiến) |
+| Cổng | `1433` cho SQL Server; `3000` cho API; `5173` cho Vite |
 | Công cụ | `sqlcmd` nằm sẵn trong image SQL Server; không cần cài trên máy |
 
 ## Cài đặt và chạy
@@ -232,17 +238,12 @@ Reset toàn bộ CSDL: `docker compose down -v`, rồi làm lại bước 3.
 
 ### 4. Cấu hình API
 
-Tạo `apps/api/.env` (không commit):
+Sao chép `apps/api/.env.example` thành `apps/api/.env` (không commit), rồi điền:
 
-```
-DB_HOST=localhost
-DB_PORT=1433
-DB_NAME=QL_SucKhoe_HocVien
-DB_USER=qlsk_app
-DB_PASSWORD=<giá trị MSSQL_APP_PASSWORD>
-JWT_SECRET=<chuỗi ngẫu nhiên, ví dụ 48 ký tự hex>
-PORT=3000
-```
+- `DB_PASSWORD`: đúng bằng `MSSQL_APP_PASSWORD` ở file `.env` gốc.
+- `JWT_SECRET`: chuỗi ngẫu nhiên dài.
+
+API dừng ngay khi khởi động nếu thiếu một trong hai.
 
 ### 5. Chạy API
 
@@ -250,12 +251,10 @@ PORT=3000
 cd apps/api
 npm install
 npm run build
-node --env-file=.env dist/main.js
+npm start
 ```
 
-API chạy tại `http://localhost:3000/api`.
-
-> `npm run dev` (`tsx watch`) không phát ra metadata decorator, nên DI của NestJS lỗi khi khởi động. Dùng `build` + `start` như trên cho đến khi đổi sang bộ build khác.
+API chạy tại `http://localhost:3000/api`. `npm start` đọc `apps/api/.env` nếu có; biến đã đặt trong môi trường được ưu tiên. Sau khi sửa mã, chạy lại `npm run build`.
 
 ### 6. Chạy giao diện
 
@@ -271,7 +270,9 @@ Vite chạy tại `http://localhost:5173` và proxy `/api` sang `localhost:3000`
 
 - `HOC_VIEN`, `LICH_DOT_KHAM` và `YEU_CAU_KHAM` chịu RLS nên cần `SESSION_CONTEXT` trong cùng phiên. Khi kiểm tra bằng `sqlcmd` tay, phải đặt context trong cùng một phiên (cùng một file `-i` hoặc cùng `-Q`), nếu không bảng sẽ trả 0 dòng.
 - `2022-latest` là tag động. Khi cần cập nhật: `docker compose pull mssql`, rồi `docker compose up -d`. Bản đã kiểm thử: `16.0.4315.2 (CU27-GDR)`.
+- Thời điểm (`DATETIME2`) được lưu theo **UTC** (container SQL Server chạy giờ UTC); giao diện đổi sang giờ máy người xem. Xem bằng SSMS sẽ thấy giờ UTC.
 - Dữ liệu seed chỉ nạp một lần; `0001_seed_demo.sql` dừng bằng `THROW 51000` nếu `DON_VI` đã có dữ liệu.
+- Giờ của hai lịch khám mẫu trong seed đã đổi sang UTC. CSDL tạo trước thay đổi này giữ giá trị cũ (giao diện hiện 15:00 thay vì 08:00) cho tới khi reset.
 
 ## Biến môi trường
 
@@ -301,40 +302,41 @@ Các khóa `FIELD_ENC_KEY`/`HMAC_KEY` của thiết kế cũ không được dù
 
 > Đây là mật khẩu cho **dữ liệu giả lập**, không dùng cho triển khai thật. Dữ liệu seed gồm 40 học viên (20 mỗi tiểu đoàn), CCCD 12 chữ số giả lập, không phải dữ liệu thật.
 
+Khi chạy `npm run dev`, màn đăng nhập có nút **đăng nhập nhanh** cho sáu tài khoản trên. Bản build (`npm run build`) không chứa các nút này.
+
+## Giao diện
+
+- **Tổng quan** theo vai trò là trang đầu tiên: số việc đang chờ (thẻ viền vàng) và danh sách cần xử lý. Văn thư và chủ nhiệm có biểu đồ loại sức khỏe, nhóm bệnh.
+- **Danh sách** có tìm kiếm, lọc theo trạng thái và nút tải lại. Bấm tên học viên để mở ngăn chi tiết: hồ sơ, hoặc yêu cầu khám kèm diễn biến và kết quả (bác sĩ thấy thêm triệu chứng, sinh hiệu).
+- **Thao tác** chỉ hiện nút hợp lệ với trạng thái hiện tại; khóa tài khoản và xác nhận lịch phải bấm xác nhận lần nữa.
+- **Thanh bên** thu gọn bằng nút cạnh logo; khi đã thu gọn, bấm vào logo để mở lại.
+
 ## Kiểm thử
 
 | Bộ test | Lệnh | Trạng thái |
 |---|---|---|
-| Vitest (web) | `cd apps/web && npm test` | 2/2 đạt (`RequireRole`) |
-| Jest e2e (API) | `cd apps/api && npm test` | 18/18 đạt. Gồm đăng nhập, phân quyền theo vai trò, phạm vi tiểu đoàn, validation, xác nhận lịch, sửa phiếu đã duyệt (kể cả lý do toàn khoảng trắng), tài khoản. Cần CSDL đang chạy |
-| Playwright (kịch bản demo) | — | Chưa có |
+| Jest e2e (API) | `cd apps/api && npm test` | 31/31 đạt. Cần CSDL đang chạy |
+| Vitest (web) | `cd apps/web && npm test` | 9/9 đạt |
+| Kịch bản trình duyệt | — | Chưa có trong repo |
 
-Các kiểm tra thủ công đã chạy qua HTTP (API đang chạy, build từ `dist/`):
+> Test e2e **ghi dữ liệu thật** (đợt khám, phiếu, yêu cầu, tài khoản) vào CSDL đang cấu hình. Muốn giữ CSDL demo sạch thì trỏ `DB_*` sang một SQL Server khác trước khi chạy.
 
-- `qytd1` gọi học viên TD2: 404; `qytd1` xem lịch: chỉ thấy TD1.
-- Văn thư gọi `/tai-khoan`, bác sĩ gọi `/bao-cao/*`: 403.
-- Xác nhận lịch lần hai: 409.
-- Sửa phiếu đã duyệt với lý do chỉ có khoảng trắng: 400; có lý do: 200 và ghi `NHAT_KY`.
-- Sửa phiếu đã duyệt không có `LY_DO_SUA` trực tiếp trên CSDL: trigger chặn, mã 50040.
+Test e2e gồm: đăng nhập và khóa tài khoản, phân quyền theo vai trò, phạm vi tiểu đoàn, kiểm tra đầu vào, liên kết hồ sơ phải cùng một học viên, xác nhận lịch, duyệt và sửa phiếu, nhật ký.
 
-Các ca này là **yêu cầu nghiệm thu** từ thiết kế. Khi bộ Jest chạy được, phải đưa đủ vào test:
+Các ca nghiệm thu trong thiết kế **chưa có test tự động**:
 
 | Ca | Kỳ vọng | Kiểm chứng |
 |---|---|---|
-| `qytd1` gọi `GET /api/hoc-vien/:id` của học viên TD2 | 404 | Phạm vi tiểu đoàn (RLS) |
-| Quân y tiểu đoàn gọi route tiếp nhận yêu cầu | 403 | Phân vai trò |
-| Sửa phiếu đã duyệt không có lý do | 400 (DTO) hoặc 409 (trigger 50040) | Trigger, DTO |
-| `UPDATE`/`DELETE` trực tiếp trên `NHAT_KY` | bị chặn (mã 50090) | Trigger |
-| Chuyển trạng thái không hợp lệ | 409, thông báo tiếng Việt | `CHUYEN_TRANG_THAI_YC` |
+| Quân y tiểu đoàn tự tiếp nhận yêu cầu | 403 (mã 50032) | Thủ tục kiểm tra vai trò |
+| `UPDATE`/`DELETE` trực tiếp trên `NHAT_KY` | Bị chặn (mã 50090) | Trigger |
+| Sửa phiếu đã duyệt trực tiếp trên CSDL, không có `LY_DO_SUA` | Bị chặn (mã 50040) | Trigger (đã thử tay) |
+| Chuyển trạng thái yêu cầu không hợp lệ | 409 | `CHUYEN_TRANG_THAI_YC` |
 | Lập hai phiếu khám cùng học viên và đợt | 409 | `UQ_PHIEU_HV_DK` |
-| CCCD không đủ 12 chữ số | 400 trước khi xuống CSDL | Validation |
-| Hai request liên tiếp dùng chung pool, vai trò khác nhau | Không rò quyền | `SESSION_CONTEXT` |
-
-Chạy test: `cd apps/api && npm test`, `cd apps/web && npm test`.
+| Hai request liên tiếp dùng chung connection, vai trò khác nhau | Không rò quyền | `SESSION_CONTEXT` |
 
 ## Kịch bản demo
 
-Kịch bản nghiệm thu theo thiết kế (chưa tự động hóa; sẽ chạy bằng Playwright ở Task 16). Các bước 1–3 cần form tạo/duyệt ở web, hiện chưa có:
+Kịch bản nghiệm thu theo thiết kế (chưa tự động hóa). Trên web chưa làm được: ghi chỉ tiêu, điểm chuyên khoa, kê đơn (bước 2) và sửa phiếu đã duyệt (bước 3); các thao tác này hiện chỉ gọi qua API:
 
 1. `qytd1` tạo yêu cầu khám cho học viên thuộc TD1; yêu cầu ở trạng thái `DA_GUI`.
 2. `bacsi` tiếp nhận, ghi chỉ tiêu và điểm chuyên khoa, kê đơn, trả kết quả tóm tắt; yêu cầu chuyển `DA_CO_KET_QUA`.
@@ -352,19 +354,19 @@ Kế hoạch chi tiết nằm ở [`docs/superpowers/plans/2026-12-07-qlsk-demo.
 | Hạ tầng | 1 | Docker Compose, `mssql-init` chạy migration | ✅ |
 | Hạ tầng | 2 | Seed và login `qlsk_app` (migration 0001, 0002) | ✅ |
 | API | 3 | Khung NestJS, pool `mssql`, `withSession` | ✅ (chưa có test rò session riêng) |
-| API | 4 | Đăng nhập, khóa sau 5 lần sai, JWT, guard | ✅ kiểm thử HTTP; khóa tài khoản chưa kiểm thử tự động |
+| API | 4 | Đăng nhập, khóa sau 5 lần sai, JWT, guard | ✅ |
 | API | 5 | Ánh xạ lỗi CSDL → HTTP, validator | ✅ |
-| API | 6 | Đợt khám và xác nhận lịch (M01) | 🟡 tạo đợt, gửi lịch, xác nhận đã kiểm thử tay |
+| API | 6 | Đợt khám và xác nhận lịch (M01) | ✅ |
 | API | 7 | Học viên, phạm vi tiểu đoàn (K2) | ✅ |
 | API | 8 | Yêu cầu khám và chuyển trạng thái (M05) | 🟡 chưa kiểm thử đủ các chuyển trạng thái |
-| API | 9 | Lượt khám, kết quả tóm tắt, đơn thuốc (M06, M09) | 🟡 đơn thuốc đã kiểm thử tay |
+| API | 9 | Lượt khám, kết quả tóm tắt, đơn thuốc (M06, M09) | 🟡 test mới có các ca từ chối liên kết sai |
 | API | 10 | Phiếu khám, gửi duyệt, sửa có lý do (M02, M03) | ✅ luồng chính |
-| API | 11 | Báo cáo (M13, M14) | 🟡 đã gọi thành công |
-| API | 12 | Tài khoản, nhật ký (M15, M16) | 🟡 tạo, khóa, đổi trạng thái đã kiểm thử tay |
+| API | 11 | Báo cáo (M13, M14) | 🟡 test quyền và tham số, chưa đối chiếu số liệu |
+| API | 12 | Tài khoản, nhật ký (M15, M16) | ✅ |
 | Web | 13 | Khung Vite, đăng nhập, layout theo vai trò | ✅ |
-| Web | 14 | Màn hình văn thư, quân y tiểu đoàn | ✅ tạo học viên, tạo đợt, gửi lịch, lập yêu cầu, xác nhận lịch |
-| Web | 15 | Màn hình bác sĩ, chủ nhiệm, quản trị | 🟡 đổi trạng thái yêu cầu, duyệt phiếu, tạo và khóa tài khoản đã có; chưa có nhập lượt khám, kết quả, đơn thuốc, gửi duyệt phiếu |
-| Test | — | Jest e2e (API) | ✅ 18/18 |
+| Web | 14 | Màn hình văn thư, quân y tiểu đoàn | ✅ |
+| Web | 15 | Màn hình bác sĩ, chủ nhiệm, quản trị | 🟡 chưa có lượt khám, phiếu khám, đơn thuốc, gửi duyệt phiếu |
+| Test | — | Jest e2e (API), Vitest (web) | ✅ 31/31, 9/9 |
 | E2E | 16 | Playwright cho kịch bản demo | ⬜ |
 
 Thứ tự ưu tiên theo báo cáo: M01 + M05 trước, sau đó M02/M03/M06/M09, rồi báo cáo và quản trị.
@@ -373,14 +375,19 @@ Thứ tự ưu tiên theo báo cáo: M01 + M05 trước, sau đó M02/M03/M06/M0
 
 Đối chiếu trung thực với báo cáo và phạm vi đã chốt:
 
-- **Chương trình mới chạy một phần.** API và web đã có mã và chạy được các luồng đọc và đăng nhập; các thao tác tạo/duyệt trên web chưa có, và bộ test tự động chưa đạt. Báo cáo Bảng 5.2 vẫn ghi 16/16 mô đun "chưa làm (đã thiết kế)".
+- **Giao diện chưa đủ luồng khám.** Chưa có màn hình cho bác sĩ ghi lượt khám, lập phiếu khám, chỉ tiêu, điểm chuyên khoa, gửi duyệt và kê đơn. Báo cáo Bảng 5.2 vẫn ghi 16/16 mô đun "chưa làm (đã thiết kế)".
+- **Một login cho mọi vai trò.** `qlsk_app` thuộc cả 5 role `r_*`, nên giới hạn theo vai trò chỉ dựa vào backend, thủ tục và RLS.
+- **Chưa giới hạn tần suất đăng nhập.** Ai biết tên đăng nhập cũng khóa được tài khoản đó bằng 5 lần nhập sai.
+- **Một số quy tắc nghiệp vụ chưa chặn:** đặt yêu cầu sang "đã có kết quả" mà không trả kết quả tóm tắt; quản trị tự khóa tài khoản của mình; gửi lịch cho đợt đã đóng; gán `idTd` không phải tiểu đoàn cho tài khoản hoặc lịch.
+- **Báo cáo theo tháng tính theo giờ UTC,** nên lượt khám trước 07:00 ngày đầu tháng rơi vào tháng trước.
+- **Cấu hình chỉ hợp cho demo:** cookie chưa đặt `Secure`, tin mọi chứng chỉ của SQL Server, cổng 1433 mở trên mọi giao diện mạng.
 - **K3–K6 bị bỏ khỏi phạm vi** theo yêu cầu "dựng theo schema, không thêm bớt": không thêm cột `NgayCapNhat`/`ID_NguoiCapNhat`, không có bảng nhật ký truy cập riêng, không mã hóa CCCD/BHYT, không thêm `HanXuLy`.
 - **Dữ liệu định danh đang ở dạng rõ:** `HOC_VIEN.SoCCCD` là `CHAR(12)` có `UNIQUE`, `SoBHYT` là `VARCHAR(15)`. Chỉ được coi là dữ liệu giả lập.
 - **Nhật ký chỉ ghi thao tác ghi.** Schema không có bảng ghi lượt xem; đăng nhập cũng không được ghi nhật ký (schema không có hành động tương ứng). Đây là điểm cần ghi vào mục "Hạn chế" của báo cáo.
 - **M14 chưa đầy đủ:** `v_BaoCao_NhomBenh` đếm lượt khám theo nhóm bệnh, không phải danh sách ca đang điều trị.
 - **Chưa có sao lưu/khôi phục (K7), chưa đo hiệu năng, chưa có cảnh báo quá hạn (K6/DSS).** Bảng 10.1 của báo cáo cũng mới ghi mục tiêu thời gian phản hồi.
 - **Mã lỗi 50040 dùng chung** cho hai tình huống ("chỉ bác sĩ" ở `usp_TraKetQuaTomTat` và "phiếu đã duyệt" ở trigger), nên filter phải phân biệt bằng nội dung thông báo — rủi ro đã ghi trong thiết kế.
-- **RLS lọc cả `sa`.** Cả schema và thiết kế ghi "db_owner không bị lọc", nhưng thử nghiệm trên SQL Server 2022 cho thấy FILTER predicate vẫn áp dụng: không đặt `SESSION_CONTEXT` thì `HOC_VIEN` trả 0 dòng (xem mục [Cài đặt và chạy cơ sở dữ liệu](#cài-đặt-và-chạy-cơ-sở-dữ-liệu)). Cần sửa ghi chú này trong báo cáo.
+- **RLS lọc cả `sa`.** Cả schema và thiết kế ghi "db_owner không bị lọc", nhưng thử nghiệm trên SQL Server 2022 cho thấy FILTER predicate vẫn áp dụng: không đặt `SESSION_CONTEXT` thì `HOC_VIEN` trả 0 dòng (xem mục [Cài đặt và chạy](#cài-đặt-và-chạy)). Cần sửa ghi chú này trong báo cáo.
 - **Khác biệt với báo cáo:** báo cáo mô tả 18 bảng + 2 bảng kiểm soát; schema có 21 bảng (thêm `CHUYEN_TRANG_THAI_YC`, dùng `NHAT_KY` thay `NHAT_KY_TRUY_CAP`), dùng `NGUOI_DUNG.ID_TD` + RLS thay cho lọc ở tầng nghiệp vụ.
 
 ## Tài liệu
@@ -399,7 +406,7 @@ Repo phục vụ bài tập lớn của nhóm. Nếu bạn là thành viên:
 
 1. Tạo nhánh theo tính năng: `feat/api-yeu-cau-kham`, `fix/rls-session-context`.
 2. Commit theo Conventional Commits, mô tả tiếng Việt: `feat(api): thêm yêu cầu khám`, `test(web): smoke kịch bản demo`.
-3. Chạy test liên quan trước khi mở pull request; mỗi task trong kế hoạch đã có tiêu chí "chạy test, xác nhận đạt".
+3. Chạy `npm run format` trong `apps/api` và `apps/web` (Prettier, cấu hình ở `.prettierrc.json`), rồi chạy test liên quan trước khi mở pull request; mỗi task trong kế hoạch đã có tiêu chí "chạy test, xác nhận đạt".
 4. Không commit `.env`, mật khẩu thật, khóa mã hóa hay dữ liệu học viên thật.
 5. Không sửa `db/qlsk_schema_sqlserver.sql` khi chưa thống nhất — mọi thay đổi cấu trúc phải cập nhật đồng thời thiết kế và báo cáo.
 
@@ -414,5 +421,7 @@ Repo phục vụ bài tập lớn của nhóm. Nếu bạn là thành viên:
 - Trước khi triển khai thật cần bổ sung tối thiểu: mã hóa CCCD/BHYT (K5), nhật ký lượt xem (K4), sao lưu và kiểm tra khôi phục (K7), quy định về duyệt điện tử và chữ ký số.
 
 ## Giấy phép
+
+Logo `apps/web/public/logo-mta.png` thuộc về Học viện Kỹ thuật Quân sự, lấy từ [Wikipedia tiếng Việt](https://vi.wikipedia.org/wiki/T%E1%BA%ADp_tin:Logo_MTA_new.png) (ghi giấy phép "Sử dụng hợp lý"). Logo chỉ dùng cho bài tập lớn này và không thuộc phạm vi giấy phép của mã nguồn.
 
 Chưa có giấy phép (`UNLICENSED`). Mã nguồn và tài liệu phục vụ mục đích học tập của nhóm; không sử dụng cho mục đích thương mại khi chưa có sự đồng ý của nhóm và Học viện.

@@ -21,9 +21,10 @@
 
 # --- Phụ thuộc chính (khai báo trong package.json) ---
 # apps/api: NestJS 11, mssql 11, @node-rs/argon2, @nestjs/jwt, class-validator, class-transformer,
-#           cookie-parser; dev: TypeScript 5.9, Jest 29, ts-jest 29, supertest
-# apps/web: React 19, Vite 8, TypeScript 7 (tsc), antd 6, @tanstack/react-query 5,
-#           react-router-dom 7; dev: Vitest 5, @testing-library/react 16, oxlint
+#           cookie-parser; dev: TypeScript 5.9, Jest 29, ts-jest 29, supertest, Prettier 3
+# apps/web: React 19, Vite 8, TypeScript 7 (tsc), antd 6, @ant-design/icons, dayjs,
+#           @tanstack/react-query 5, react-router-dom 7;
+#           dev: Vitest 5, @testing-library/react 16, oxlint, Prettier 3
 
 # --- Cài đặt nhanh ---
 # docker compose up -d

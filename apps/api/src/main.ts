@@ -15,6 +15,7 @@ export async function createApp() {
 
 async function bootstrap() {
   const app = await createApp();
+  app.enableShutdownHooks(); // đóng pool CSDL khi nhận SIGINT/SIGTERM
   await app.listen(env.port);
   console.log(`API chạy tại http://localhost:${env.port}/api`);
 }

@@ -1,0 +1,114 @@
+body {
+  margin: 0;
+}
+
+.page-enter {
+  animation: page-enter 0.25s ease-out;
+}
+
+@keyframes page-enter {
+  from {
+    opacity: 0;
+    transform: translateY(6px);
+  }
+}
+
+.login {
+  min-height: 100vh;
+  box-sizing: border-box;
+  display: grid;
+  place-items: center;
+  padding: 24px;
+  background: radial-gradient(circle at 50% 0%, #ccfbf1 0%, #f4f6f8 55%);
+}
+
+/* Logo ở thanh bên; khi thanh bên thu gọn nó là nút mở rộng */
+.logo {
+  display: grid;
+  place-items: center;
+  flex-shrink: 0;
+  width: 40px;
+  height: 40px;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background: transparent;
+  font-size: 18px;
+}
+
+.logo img {
+  width: 100%;
+  height: 100%;
+}
+
+button.logo {
+  cursor: pointer;
+}
+
+.logo .logo-expand {
+  display: none;
+}
+
+button.logo:hover,
+button.logo:focus-visible {
+  background: #0f766e;
+  color: #fff;
+}
+
+button.logo:hover img,
+button.logo:focus-visible img {
+  display: none;
+}
+
+button.logo:hover .logo-expand,
+button.logo:focus-visible .logo-expand {
+  display: inline-block;
+}
+
+/* Biểu đồ cột ngang: một chuỗi số liệu, một màu; chữ dùng màu chữ, không dùng màu cột */
+.bar-list {
+  display: grid;
+  gap: 10px;
+}
+
+.bar-row {
+  display: grid;
+  grid-template-columns: minmax(90px, 150px) 1fr;
+  align-items: center;
+  gap: 12px;
+  border-radius: 6px;
+}
+
+.bar-row:hover {
+  background: #f1f5f9;
+}
+
+.bar-label {
+  color: #475569;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.bar-track {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  border-left: 1px solid #cbd5e1;
+}
+
+.bar {
+  height: 16px;
+  border-radius: 0 4px 4px 0;
+  background: #0f766e;
+  transition: width 0.4s ease-out;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .page-enter {
+    animation: none;
+  }
+  .bar {
+    transition: none;
+  }
+}

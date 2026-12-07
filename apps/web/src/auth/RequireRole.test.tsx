@@ -1,6 +1,6 @@
 import { render, screen } from '@testing-library/react';
 import { describe, expect, it } from 'vitest';
-import { AuthCtx, type AuthValue } from './AuthContext';
+import { AuthCtx, type AuthValue } from './useAuth';
 import { RequireRole } from './RequireRole';
 import type { Me } from './types';
 

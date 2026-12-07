@@ -1,24 +1,13 @@
 // Kiểm thử e2e trên CSDL Docker thật (QL_SucKhoe_HocVien). Chạy: npm test
 import request from 'supertest';
 import type { INestApplication } from '@nestjs/common';
-import { createApp } from '../src/main';
+import { PW, login as loginAs, must, startApp, taoDotKham, taoPhieu, uniq } from './helpers';
 
-const PW = 'Demo@2026';
 let app: INestApplication;
-
-// Đăng nhập bằng agent để giữ cookie qlsk_token theo từng người dùng
-async function login(user: string): Promise<request.Agent> {
-  const agent = request.agent(app.getHttpServer());
-  const res = await agent.post('/api/auth/login').send({ tenDangNhap: user, matKhau: PW });
-  if (res.status !== 200) throw new Error(`Đăng nhập ${user} thất bại: ${res.status}`);
-  return agent;
-}
-
-const uniq = () => Date.now().toString().slice(-8);
+const login = (user: string) => loginAs(app, user);
 
 beforeAll(async () => {
-  app = await createApp();
-  await app.init();
+  app = await startApp();
 });
 
 afterAll(async () => {
@@ -99,7 +88,13 @@ describe('Validation và ánh xạ lỗi CSDL', () => {
   it('CCCD không đủ 12 số: 400', async () => {
     const agent = await login('vanthu');
     const res = await agent.post('/api/hoc-vien').send({
-      hoTen: 'X', soCCCD: '12ab', gioiTinh: 'NAM', ngaySinh: '2000-01-01', capBac: 'Trung úy', idDv: 1, idTd: 1,
+      hoTen: 'X',
+      soCCCD: '12ab',
+      gioiTinh: 'NAM',
+      ngaySinh: '2000-01-01',
+      capBac: 'Trung úy',
+      idDv: 1,
+      idTd: 1,
     });
     expect(res.status).toBe(400);
   });
@@ -107,7 +102,10 @@ describe('Validation và ánh xạ lỗi CSDL', () => {
   it('đợt khám kết thúc trước khi bắt đầu: 400', async () => {
     const agent = await login('vanthu');
     const res = await agent.post('/api/dot-kham').send({
-      tenDot: 'Sai ngày', loaiDot: 'DINH_KY', ngayBatDau: '2027-01-10', ngayKetThuc: '2027-01-05',
+      tenDot: 'Sai ngày',
+      loaiDot: 'DINH_KY',
+      ngayBatDau: '2027-01-10',
+      ngayKetThuc: '2027-01-05',
     });
     expect(res.status).toBe(400);
   });
@@ -115,7 +113,10 @@ describe('Validation và ánh xạ lỗi CSDL', () => {
   it('đơn thuốc vừa có idLk vừa có idBa: 400', async () => {
     const agent = await login('bacsi');
     const res = await agent.post('/api/don-thuoc').send({
-      idHv: 1, idLk: 1, idBa: 1, thuoc: [{ stt: 1, tenThuoc: 'A', soNgayDung: 1 }],
+      idHv: 1,
+      idLk: 1,
+      idBa: 1,
+      thuoc: [{ stt: 1, tenThuoc: 'A', soNgayDung: 1 }],
     });
     expect(res.status).toBe(400);
   });
@@ -123,32 +124,56 @@ describe('Validation và ánh xạ lỗi CSDL', () => {
 
 describe('Lịch đợt khám', () => {
   it('xác nhận lịch lần hai: 409', async () => {
-    const agent = await login('qytd1');
-    const lich = (await agent.get('/api/lich/cua-toi')).body as Array<{ ID_LICH: number; TrangThaiXacNhan: string }>;
-    const chuaXacNhan = lich.find((l) => l.TrangThaiXacNhan === 'CHO_XAC_NHAN');
-    if (!chuaXacNhan) return; // đã xác nhận hết trong lần chạy trước
-    const first = await agent.post(`/api/lich/${chuaXacNhan.ID_LICH}/xac-nhan`);
-    expect(first.status).toBe(201);
-    const second = await agent.post(`/api/lich/${chuaXacNhan.ID_LICH}/xac-nhan`);
-    expect(second.status).toBe(409);
+    const idDk = await taoDotKham(app);
+    const vanThu = await login('vanthu');
+    await must(
+      vanThu
+        .post(`/api/dot-kham/${idDk}/gui-lich`)
+        .send({ lich: [{ idTd: 1, ngayGioKham: '2027-02-02T01:00:00.000Z' }] }),
+    );
+    const quanY = await login('qytd1');
+    const lich = (await quanY.get('/api/lich/cua-toi')).body as Array<{
+      ID_LICH: number;
+      ID_DK: number;
+    }>;
+    const moi = lich.find((l) => l.ID_DK === idDk)!;
+    expect((await quanY.post(`/api/lich/${moi.ID_LICH}/xac-nhan`)).status).toBe(201);
+    expect((await quanY.post(`/api/lich/${moi.ID_LICH}/xac-nhan`)).status).toBe(409);
   });
 });
 
 describe('Phiếu khám đã duyệt', () => {
+  let idPk: number;
+
+  beforeAll(async () => {
+    idPk = await taoPhieu(app);
+    const bacSi = await login('bacsi');
+    await must(bacSi.post(`/api/phieu-kham/${idPk}/gui-duyet`).send({ loaiSucKhoe: 1 }));
+    const chuNhiem = await login('chunhiem');
+    await must(chuNhiem.post(`/api/phieu-kham/${idPk}/duyet`).send({ loaiSucKhoe: 1 }));
+  });
+
   it('sửa phiếu đã duyệt với lý do toàn khoảng trắng: 400', async () => {
-    const agent = await login('chunhiem');
-    const res = await agent.patch('/api/phieu-kham/1').send({ lyDo: '   ', loaiSucKhoe: 2 });
+    const chuNhiem = await login('chunhiem');
+    const res = await chuNhiem
+      .patch(`/api/phieu-kham/${idPk}`)
+      .send({ lyDo: '   ', loaiSucKhoe: 2 });
     expect(res.status).toBe(400);
   });
 
   it('sửa phiếu đã duyệt có lý do: 200 và ghi nhật ký', async () => {
-    const agent = await login('chunhiem');
-    const res = await agent.patch('/api/phieu-kham/1').send({ lyDo: `Kiểm thử ${uniq()}`, loaiSucKhoe: 2 });
-    expect(res.status).toBe(200);
-    const log = await login('admin');
-    const nk = await log.get('/api/nhat-ky?page=1&size=5');
-    expect(nk.status).toBe(200);
-    expect(Array.isArray(nk.body)).toBe(true);
+    const lyDo = `Kiểm thử ${uniq()}`;
+    const chuNhiem = await login('chunhiem');
+    expect(
+      (await chuNhiem.patch(`/api/phieu-kham/${idPk}`).send({ lyDo, loaiSucKhoe: 2 })).status,
+    ).toBe(200);
+    const admin = await login('admin');
+    const nk = await admin.get('/api/nhat-ky?page=1&size=5');
+    expect(nk.body).toEqual(
+      expect.arrayContaining([
+        expect.objectContaining({ HanhDong: 'SUA_PHIEU_DA_DUYET', LyDo: lyDo }),
+      ]),
+    );
   });
 });
 
@@ -156,7 +181,10 @@ describe('Quản trị tài khoản', () => {
   it('tạo quân y tiểu đoàn thiếu idTd: 400', async () => {
     const agent = await login('admin');
     const res = await agent.post('/api/tai-khoan').send({
-      tenDangNhap: `qy_${uniq()}`, matKhau: 'Test@2026', hoTen: 'Test', vaiTro: 'QUAN_Y_TD',
+      tenDangNhap: `qy_${uniq()}`,
+      matKhau: 'Test@2026',
+      hoTen: 'Test',
+      vaiTro: 'QUAN_Y_TD',
     });
     expect(res.status).toBe(400);
   });
@@ -165,10 +193,15 @@ describe('Quản trị tài khoản', () => {
     const agent = await login('admin');
     const user = `vt_${uniq()}`;
     const created = await agent.post('/api/tai-khoan').send({
-      tenDangNhap: user, matKhau: 'Test@2026', hoTen: 'Văn thư test', vaiTro: 'VAN_THU',
+      tenDangNhap: user,
+      matKhau: 'Test@2026',
+      hoTen: 'Văn thư test',
+      vaiTro: 'VAN_THU',
     });
     expect(created.status).toBe(201);
-    const khoa = await agent.patch(`/api/tai-khoan/${created.body.idNd}`).send({ trangThai: 'KHOA' });
+    const khoa = await agent
+      .patch(`/api/tai-khoan/${created.body.idNd}`)
+      .send({ trangThai: 'KHOA' });
     expect(khoa.status).toBe(200);
     // Tài khoản đã khóa không đăng nhập được
     const denied = await request(app.getHttpServer())
@@ -177,4 +210,3 @@ describe('Quản trị tài khoản', () => {
     expect(denied.status).toBe(401);
   });
 });
-

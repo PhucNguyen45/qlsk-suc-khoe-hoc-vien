@@ -7,11 +7,20 @@ import { DotKhamModule } from './dot-kham/dot-kham.module';
 import { HocVienModule } from './hoc-vien/hoc-vien.module';
 import { YeuCauModule } from './yeu-cau/yeu-cau.module';
 import { KhamModule } from './kham/kham.module';
-import { BaoCaoModule } from './bao-cao/bao-cao.controller';
+import { BaoCaoModule } from './bao-cao/bao-cao.module';
 import { AdminModule } from './admin/admin.module';
 
 @Module({
-  imports: [DbModule, AuthModule, DotKhamModule, HocVienModule, YeuCauModule, KhamModule, BaoCaoModule, AdminModule],
+  imports: [
+    DbModule,
+    AuthModule,
+    DotKhamModule,
+    HocVienModule,
+    YeuCauModule,
+    KhamModule,
+    BaoCaoModule,
+    AdminModule,
+  ],
   providers: [{ provide: APP_FILTER, useClass: SqlErrorFilter }],
 })
 export class AppModule {}

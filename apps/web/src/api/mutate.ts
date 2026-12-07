@@ -1,8 +1,11 @@
 import { useMutation, useQueryClient } from '@tanstack/react-query';
-import { message } from 'antd';
+import { App } from 'antd';
 import { api, ApiError } from './client';
 
-// Thao tác ghi gọi API thật; lỗi từ backend (tiếng Việt) hiển thị nguyên văn.
+/**
+ * Thao tác ghi. Lỗi từ backend (tiếng Việt) hiển thị nguyên văn.
+ * Không khai báo body thì gửi chính biến truyền vào nếu nó là object.
+ */
 export function useApiAction<TVars>(opts: {
   method: 'POST' | 'PATCH' | 'PUT';
   path: (v: TVars) => string;
@@ -11,21 +14,16 @@ export function useApiAction<TVars>(opts: {
   successText: string;
 }) {
   const qc = useQueryClient();
+  const { message } = App.useApp();
   return useMutation({
-    mutationFn: (v: TVars) =>
-      api<unknown>(opts.path(v), {
-        method: opts.method,
-        body: opts.body ? JSON.stringify(opts.body(v)) : undefined,
-      }),
+    mutationFn: (v: TVars) => {
+      const body = opts.body ? opts.body(v) : typeof v === 'object' ? v : undefined;
+      return api<unknown>(opts.path(v), { method: opts.method, body: JSON.stringify(body) });
+    },
     onSuccess: () => {
       message.success(opts.successText);
       opts.invalidate.forEach((k) => qc.invalidateQueries({ queryKey: [k] }));
     },
     onError: (e) => message.error(e instanceof ApiError ? e.message : 'Lỗi không xác định'),
   });
-}
-
-// Chuyển giá trị datetime-local (YYYY-MM-DDTHH:mm) sang chuỗi backend nhận (giữ giờ địa phương, thêm giây)
-export function toLocalDateTime(v: string): string {
-  return v.length === 16 ? `${v}:00` : v;
 }
