@@ -8,7 +8,7 @@ import type { SessionUser } from '../db/session';
 export class DotKhamController {
   constructor(private readonly svc: DotKhamService) {}
 
-  @Roles('VAN_THU', 'CHU_NHIEM')
+  @Roles('VAN_THU', 'CHU_NHIEM', 'BAC_SI') // bác sĩ cần chọn đợt khi lập phiếu
   @Get()
   list(@CurrentUser() user: SessionUser) {
     return this.svc.list(user);

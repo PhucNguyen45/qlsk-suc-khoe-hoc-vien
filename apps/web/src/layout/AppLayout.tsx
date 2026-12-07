@@ -15,11 +15,9 @@ export function AppLayout() {
   const location = useLocation();
   const [collapsed, setCollapsed] = useState(false);
 
-  const items = ROUTES.filter((r) => user && r.roles.includes(user.vaiTro)).map((r) => ({
-    key: r.path,
-    icon: r.icon,
-    label: r.label,
-  }));
+  const items = ROUTES.filter((r) => user && !r.hidden && r.roles.includes(user.vaiTro)).map(
+    (r) => ({ key: r.path, icon: r.icon, label: r.label }),
+  );
 
   return (
     <Layout style={{ minHeight: '100vh' }}>
@@ -75,7 +73,8 @@ export function AppLayout() {
         </Flex>
         <Menu
           mode="inline"
-          selectedKeys={[location.pathname]}
+          // Trang con (ví dụ /phieu-kham/5) vẫn sáng mục cha trên menu
+          selectedKeys={[`/${location.pathname.split('/')[1]}`]}
           items={items}
           onClick={(e) => navigate(e.key)}
           style={{ borderInlineEnd: 'none', padding: '0 4px' }}

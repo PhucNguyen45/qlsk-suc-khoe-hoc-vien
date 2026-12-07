@@ -92,13 +92,19 @@ export class YeuCauService {
 
   ketQuaTomTat(user: SessionUser, id: number, dto: KetQuaTomTatDto) {
     return withSession(this.pool, user, async (tx) => {
-      if (dto.idLk !== undefined) {
+      let idLk = dto.idLk;
+      if (idLk !== undefined) {
         const yc = await new sql.Request(tx)
           .input('id', sql.Int, id)
           .query<{ ID_HV: number }>(`SELECT ID_HV FROM dbo.YEU_CAU_KHAM WHERE ID_YC = @id`);
         // Không tìm thấy yêu cầu thì để thủ tục báo lỗi như bình thường
-        if (yc.recordset[0])
-          await assertCungHocVien(tx, 'LUOT_KHAM', dto.idLk, yc.recordset[0].ID_HV);
+        if (yc.recordset[0]) await assertCungHocVien(tx, 'LUOT_KHAM', idLk, yc.recordset[0].ID_HV);
+      } else {
+        // Yêu cầu đã có lượt khám thì gắn kết quả vào lượt đó
+        const lk = await new sql.Request(tx)
+          .input('id', sql.Int, id)
+          .query<{ ID_LK: number }>(`SELECT ID_LK FROM dbo.LUOT_KHAM WHERE ID_YC = @id`);
+        idLk = lk.recordset[0]?.ID_LK;
       }
       await new sql.Request(tx)
         .input('ID_YC', sql.Int, id)
@@ -107,7 +113,7 @@ export class YeuCauService {
         .input('LoiDan', sql.NVarChar(500), dto.loiDan ?? null)
         .input('CanTheoDoi', sql.Bit, dto.canTheoDoi)
         .input('CanChuyenTuyen', sql.Bit, dto.canChuyenTuyen)
-        .input('ID_LK', sql.Int, dto.idLk ?? null)
+        .input('ID_LK', sql.Int, idLk ?? null)
         .execute('dbo.usp_TraKetQuaTomTat');
       return { idYc: id, trangThai: 'DA_CO_KET_QUA' };
     });

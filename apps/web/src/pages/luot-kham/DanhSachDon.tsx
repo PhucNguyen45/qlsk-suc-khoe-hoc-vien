@@ -1,0 +1,44 @@
+import { Card, Empty, Flex, Skeleton, Table, Typography } from 'antd';
+import { formatDateTime } from '../../format';
+import { useList } from '../../hooks/useList';
+import type { DonThuoc } from '../../types/schema';
+
+export function DanhSachDon({ idLk }: { idLk: number }) {
+  const don = useList<DonThuoc>('don-thuoc', `/don-thuoc?idLk=${idLk}`);
+  if (don.isLoading) return <Skeleton active />;
+  if (!don.data?.length) {
+    return <Empty image={Empty.PRESENTED_IMAGE_SIMPLE} description="Chưa kê đơn" />;
+  }
+  return (
+    <Flex vertical gap={12}>
+      {don.data.map((d) => (
+        <Card
+          key={d.ID_DT}
+          size="small"
+          title={`Đơn ${d.ID_DT} · ${formatDateTime(d.NgayKe)}`}
+          extra={<Typography.Text type="secondary">{d.TenBacSi}</Typography.Text>}
+        >
+          <Table
+            rowKey="STT"
+            size="small"
+            pagination={false}
+            scroll={{ x: 480 }}
+            dataSource={d.thuoc}
+            columns={[
+              {
+                title: 'Thuốc',
+                render: (_, t) => [t.TenThuoc, t.HamLuong].filter(Boolean).join(' '),
+              },
+              {
+                title: 'Cách dùng',
+                render: (_, t) => [t.DuongDung, t.LieuDung].filter(Boolean).join(', '),
+              },
+              { title: 'Số ngày', dataIndex: 'SoNgayDung' },
+            ]}
+          />
+          {d.GhiChu && <Typography.Text type="secondary">Lời dặn: {d.GhiChu}</Typography.Text>}
+        </Card>
+      ))}
+    </Flex>
+  );
+}

@@ -3,11 +3,32 @@ import sql from 'mssql';
 import { DB_POOL } from '../db/db.module';
 import { withSession, type SessionUser } from '../db/session';
 import { assertCungHocVien } from '../common/ownership';
-import type { CreateLuotKhamDto } from './luot-kham.dto';
+import { offsetOf } from '../common/paging';
+import type { CreateLuotKhamDto, LuotKhamQuery } from './luot-kham.dto';
 
 @Injectable()
 export class LuotKhamService {
   constructor(@Inject(DB_POOL) private readonly pool: sql.ConnectionPool) {}
+
+  list(user: SessionUser, query: LuotKhamQuery) {
+    return withSession(this.pool, user, async (tx) => {
+      const r = await new sql.Request(tx)
+        .input('hv', sql.Int, query.idHv ?? null)
+        .input('yc', sql.Int, query.idYc ?? null)
+        .input('off', sql.Int, offsetOf(query))
+        .input('size', sql.Int, query.size).query(`
+          SELECT l.ID_LK, l.ID_HV, h.HoTen, h.DiUng, l.ID_YC, l.ThoiDiem, l.LoaiKham,
+                 l.TrieuChung, l.NhomBenh, l.ChanDoan, bs.HoTen AS TenBacSi,
+                 (SELECT COUNT(*) FROM dbo.DON_THUOC AS t WHERE t.ID_LK = l.ID_LK) AS SoDonThuoc
+          FROM dbo.LUOT_KHAM AS l
+          JOIN dbo.HOC_VIEN AS h ON h.ID_HV = l.ID_HV
+          LEFT JOIN dbo.NGUOI_DUNG AS bs ON bs.ID_ND = l.ID_BS
+          WHERE (@hv IS NULL OR l.ID_HV = @hv) AND (@yc IS NULL OR l.ID_YC = @yc)
+          ORDER BY l.ThoiDiem DESC, l.ID_LK DESC
+          OFFSET @off ROWS FETCH NEXT @size ROWS ONLY`);
+      return r.recordset;
+    });
+  }
 
   create(user: SessionUser, dto: CreateLuotKhamDto) {
     return withSession(this.pool, user, async (tx) => {

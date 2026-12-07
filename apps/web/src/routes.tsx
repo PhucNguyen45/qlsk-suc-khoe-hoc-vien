@@ -4,8 +4,10 @@ import {
   BarChartOutlined,
   CalendarOutlined,
   DashboardOutlined,
+  FileDoneOutlined,
   HistoryOutlined,
   InboxOutlined,
+  MedicineBoxOutlined,
   SolutionOutlined,
   TeamOutlined,
   UserOutlined,
@@ -15,6 +17,9 @@ import { LichPage } from './pages/LichPage';
 import { HocVienPage } from './pages/hoc-vien/HocVienPage';
 import { YeuCauPage } from './pages/yeu-cau/YeuCauPage';
 import { DuyetPage } from './pages/DuyetPage';
+import { LuotKhamPage } from './pages/luot-kham/LuotKhamPage';
+import { PhieuChiTietPage } from './pages/phieu-kham/PhieuChiTietPage';
+import { PhieuKhamPage } from './pages/phieu-kham/PhieuKhamPage';
 import { BaoCaoPage } from './pages/BaoCaoPage';
 import { TaiKhoanPage } from './pages/tai-khoan/TaiKhoanPage';
 import { NhatKyPage } from './pages/NhatKyPage';
@@ -28,6 +33,8 @@ export interface AppRoute {
   icon: ReactNode;
   roles: Role[];
   element: ReactNode;
+  /** Có route nhưng không hiện trên menu. */
+  hidden?: boolean;
 }
 
 // Một danh sách dùng cho cả menu và route (mục 7.2 của design doc).
@@ -69,11 +76,33 @@ export const ROUTES: AppRoute[] = [
     element: <YeuCauPage title="Hàng đợi yêu cầu khám" />,
   },
   {
+    path: '/luot-kham',
+    label: 'Lượt khám',
+    icon: <MedicineBoxOutlined />,
+    roles: ['BAC_SI'],
+    element: <LuotKhamPage />,
+  },
+  {
     path: '/duyet',
     label: 'Duyệt phiếu',
     icon: <AuditOutlined />,
     roles: ['CHU_NHIEM'],
     element: <DuyetPage />,
+  },
+  {
+    path: '/phieu-kham',
+    label: 'Phiếu khám',
+    icon: <FileDoneOutlined />,
+    roles: ['BAC_SI', 'CHU_NHIEM'],
+    element: <PhieuKhamPage />,
+  },
+  {
+    path: '/phieu-kham/:id',
+    label: 'Chi tiết phiếu khám',
+    icon: null,
+    hidden: true,
+    roles: ['BAC_SI', 'CHU_NHIEM'],
+    element: <PhieuChiTietPage />,
   },
   {
     path: '/hoc-vien',

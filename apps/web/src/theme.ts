@@ -7,6 +7,10 @@ export const theme: ThemeConfig = {
     colorPrimary: PRIMARY,
     colorInfo: PRIMARY,
     colorLink: PRIMARY,
+    // Màu nền sinh tự động từ màu chính đậm bị xám đục: đặt riêng
+    colorPrimaryBg: '#ccfbf1',
+    colorInfoBg: '#f0fdfa',
+    colorInfoBorder: '#99f6e4',
     borderRadius: 10,
     fontFamily: "system-ui, -apple-system, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif",
     colorBgLayout: '#f4f6f8',

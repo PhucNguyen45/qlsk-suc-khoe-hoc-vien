@@ -10,7 +10,7 @@ Hệ thống thông tin quản lý hồ sơ sức khỏe học viên tại Bện
 ![SQL Server](https://img.shields.io/badge/SQL_Server-2022-CC2927?logo=microsoftsqlserver&logoColor=white)
 ![Trạng thái](https://img.shields.io/badge/status-in%20progress-yellow)
 
-> **Trạng thái hiện tại:** CSDL, Docker Compose, API và giao diện web chạy được. Bác sĩ chưa có màn hình lượt khám, phiếu khám và đơn thuốc (API đã có). Chi tiết ở mục [Trạng thái dự án](#trạng-thái-dự-án).
+> **Trạng thái hiện tại:** CSDL, Docker Compose, API và giao diện web chạy được luồng chính: lịch khám, yêu cầu khám, khám và kê đơn, phiếu khám và duyệt. Chi tiết ở mục [Trạng thái dự án](#trạng-thái-dự-án).
 
 ## Mục lục
 
@@ -55,11 +55,11 @@ Dự án nghiên cứu, phân tích và thiết kế một hệ thống thông t
 | Thiết kế hệ thống | ✅ | [`docs/superpowers/specs/2026-12-07-qlsk-demo-design.md`](docs/superpowers/specs/2026-12-07-qlsk-demo-design.md) |
 | Kế hoạch triển khai | ✅ | 16 task, có tiêu chí kiểm thử từng task |
 | CSDL SQL Server | ✅ | 21 bảng, 6 view, 5 thủ tục, 2 trigger, RLS, 5 role; schema trong `db/qlsk_schema_sqlserver.sql` không chỉnh sửa |
-| Migration và seed | ✅ | `db/migrations/0001_seed_demo.sql` (dữ liệu giả lập), `0002_login_app.sql` (login `qlsk_app`) |
+| Migration và seed | ✅ | `0001_seed_demo.sql` (đơn vị, tài khoản, học viên, danh mục), `0002_login_app.sql` (login `qlsk_app`), `0003_seed_hoat_dong.sql` (dữ liệu để thao tác) |
 | Docker Compose | ✅ | Service `mssql` và `mssql-init` (chạy migration); không cần shell trên máy Windows |
 | API NestJS (`apps/api`) | ✅ | Auth, phạm vi tiểu đoàn, các nhóm endpoint của Task 6–12, có test e2e |
-| Web React (`apps/web`) | 🟡 | Trang tổng quan theo vai trò, biểu đồ, danh sách có tìm kiếm và lọc, ngăn chi tiết, form thao tác (học viên, đợt khám, lịch, yêu cầu khám, kết quả tóm tắt, duyệt phiếu, tài khoản). Chưa có màn lượt khám, phiếu khám, đơn thuốc |
-| Kiểm thử tự động | 🟡 | Jest e2e (API): 31/31 đạt trên CSDL mới tạo. Vitest (web): 9/9 đạt. Chưa có kịch bản trình duyệt trong repo |
+| Web React (`apps/web`) | ✅ | Tổng quan theo vai trò, biểu đồ, danh sách có tìm kiếm và lọc, ngăn chi tiết, màn hình khám (lượt khám, đơn thuốc, phiếu khám) và duyệt |
+| Kiểm thử tự động | 🟡 | Jest e2e (API): 40/40 đạt trên CSDL mới tạo. Vitest (web): 9/9 đạt. Chưa có kịch bản trình duyệt trong repo |
 
 Bảng đối chiếu 16 mô đun với báo cáo nằm ở Bảng 5.2; README này không tuyên bố mô đun nào hoàn thành khi chưa chạy được.
 
@@ -175,7 +175,8 @@ health-management/
 │  ├─ migrate.sh                   runner chạy trong container mssql-init
 │  └─ migrations/
 │     ├─ 0001_seed_demo.sql        dữ liệu giả lập
-│     └─ 0002_login_app.sql        login qlsk_app và quyền tối thiểu
+│     ├─ 0002_login_app.sql        login qlsk_app và quyền tối thiểu
+│     └─ 0003_seed_hoat_dong.sql   yêu cầu, lịch, phiếu, lượt khám giả lập để thao tác
 ├─ docs/
 │  ├─ superpowers/specs/           thiết kế web app demo
 │  ├─ superpowers/plans/           kế hoạch triển khai 16 task
@@ -232,7 +233,7 @@ docker compose logs -f mssql-init
 - `mssql-init` đợi `mssql` khỏe, rồi chạy `db/migrate.sh`. Script tạo database từ schema gốc nếu chưa có, tạo bảng `dbo.schema_migrations`, và chỉ áp dụng các file trong `db/migrations/` chưa được ghi nhận. Container này thoát sau khi xong (`restart: no`).
 - Chạy lại `docker compose up -d` là an toàn: migration đã áp dụng sẽ bị bỏ qua.
 
-Để thêm thay đổi CSDL sau này, thêm file `db/migrations/0003_ten_mo_ta.sql` (đánh số tiếp theo). Không sửa file migration đã áp dụng. DDL trong SQL Server không nằm trong một transaction chung giữa các file, nên viết mỗi file sao cho chạy lại an toàn hoặc kiểm tra trước khi chạy.
+Để thêm thay đổi CSDL sau này, thêm file `db/migrations/0004_ten_mo_ta.sql` (đánh số tiếp theo). Không sửa file migration đã áp dụng. DDL trong SQL Server không nằm trong một transaction chung giữa các file, nên viết mỗi file sao cho chạy lại an toàn hoặc kiểm tra trước khi chạy.
 
 Reset toàn bộ CSDL: `docker compose down -v`, rồi làm lại bước 3.
 
@@ -302,6 +303,20 @@ Các khóa `FIELD_ENC_KEY`/`HMAC_KEY` của thiết kế cũ không được dù
 
 > Đây là mật khẩu cho **dữ liệu giả lập**, không dùng cho triển khai thật. Dữ liệu seed gồm 40 học viên (20 mỗi tiểu đoàn), CCCD 12 chữ số giả lập, không phải dữ liệu thật.
 
+### Dữ liệu có sẵn để thao tác
+
+`0003_seed_hoat_dong.sql` tạo công việc đang dở cho từng vai trò (thời điểm tính lùi từ lúc nạp):
+
+| Đăng nhập | Có sẵn để thử |
+|---|---|
+| `qytd1`, `qytd2` | Lịch khám mắt chờ xác nhận; yêu cầu bị trả lại (gửi lại hoặc hủy); yêu cầu đang xử lý và đã có kết quả |
+| `bacsi` | Yêu cầu chờ tiếp nhận (có ca khẩn), đã tiếp nhận, đang khám (một ca chưa ghi lượt khám, một ca chờ trả kết quả); ba phiếu đang khám |
+| `chunhiem` | Bốn phiếu chờ duyệt; phiếu đã duyệt để thử sửa có lý do; báo cáo loại sức khỏe và nhóm bệnh |
+| `vanthu` | Một đợt nháp để gửi lịch; đợt đang khám và đã đóng; học viên có dị ứng |
+| `admin` | Nhật ký lập, cập nhật yêu cầu và duyệt phiếu |
+
+Muốn làm lại từ đầu: `docker compose down -v` rồi `docker compose up -d` (xóa toàn bộ dữ liệu đang có).
+
 Khi chạy `npm run dev`, màn đăng nhập có nút **đăng nhập nhanh** cho sáu tài khoản trên. Bản build (`npm run build`) không chứa các nút này.
 
 ## Giao diện
@@ -309,19 +324,21 @@ Khi chạy `npm run dev`, màn đăng nhập có nút **đăng nhập nhanh** ch
 - **Tổng quan** theo vai trò là trang đầu tiên: số việc đang chờ (thẻ viền vàng) và danh sách cần xử lý. Văn thư và chủ nhiệm có biểu đồ loại sức khỏe, nhóm bệnh.
 - **Danh sách** có tìm kiếm, lọc theo trạng thái và nút tải lại. Bấm tên học viên để mở ngăn chi tiết: hồ sơ, hoặc yêu cầu khám kèm diễn biến và kết quả (bác sĩ thấy thêm triệu chứng, sinh hiệu).
 - **Thao tác** chỉ hiện nút hợp lệ với trạng thái hiện tại; khóa tài khoản và xác nhận lịch phải bấm xác nhận lần nữa.
+- **Khám bệnh (bác sĩ):** trong ngăn chi tiết yêu cầu hoặc trang Lượt khám, ghi lượt khám rồi kê đơn; dị ứng của học viên được cảnh báo ngay trên đơn.
+- **Phiếu khám đợt:** bác sĩ nhập thể lực (tự tính BMI), chỉ tiêu, điểm chuyên khoa, rồi gửi duyệt với loại sức khỏe gợi ý theo điểm kém nhất. Chủ nhiệm mở phiếu xem kết quả trước khi duyệt; phiếu đã duyệt chỉ sửa được khi nêu lý do.
 - **Thanh bên** thu gọn bằng nút cạnh logo; khi đã thu gọn, bấm vào logo để mở lại.
 
 ## Kiểm thử
 
 | Bộ test | Lệnh | Trạng thái |
 |---|---|---|
-| Jest e2e (API) | `cd apps/api && npm test` | 31/31 đạt. Cần CSDL đang chạy |
+| Jest e2e (API) | `cd apps/api && npm test` | 40/40 đạt. Cần CSDL đang chạy |
 | Vitest (web) | `cd apps/web && npm test` | 9/9 đạt |
 | Kịch bản trình duyệt | — | Chưa có trong repo |
 
 > Test e2e **ghi dữ liệu thật** (đợt khám, phiếu, yêu cầu, tài khoản) vào CSDL đang cấu hình. Muốn giữ CSDL demo sạch thì trỏ `DB_*` sang một SQL Server khác trước khi chạy.
 
-Test e2e gồm: đăng nhập và khóa tài khoản, phân quyền theo vai trò, phạm vi tiểu đoàn, kiểm tra đầu vào, liên kết hồ sơ phải cùng một học viên, xác nhận lịch, duyệt và sửa phiếu, nhật ký.
+Test e2e gồm: đăng nhập và khóa tài khoản, phân quyền theo vai trò, phạm vi tiểu đoàn, kiểm tra đầu vào, liên kết hồ sơ phải cùng một học viên, xác nhận lịch, phiếu khám, lượt khám, đơn thuốc, duyệt và sửa phiếu, nhật ký.
 
 Các ca nghiệm thu trong thiết kế **chưa có test tự động**:
 
@@ -336,7 +353,7 @@ Các ca nghiệm thu trong thiết kế **chưa có test tự động**:
 
 ## Kịch bản demo
 
-Kịch bản nghiệm thu theo thiết kế (chưa tự động hóa). Trên web chưa làm được: ghi chỉ tiêu, điểm chuyên khoa, kê đơn (bước 2) và sửa phiếu đã duyệt (bước 3); các thao tác này hiện chỉ gọi qua API:
+Kịch bản nghiệm thu theo thiết kế, làm được trên giao diện (chưa tự động hóa trong repo):
 
 1. `qytd1` tạo yêu cầu khám cho học viên thuộc TD1; yêu cầu ở trạng thái `DA_GUI`.
 2. `bacsi` tiếp nhận, ghi chỉ tiêu và điểm chuyên khoa, kê đơn, trả kết quả tóm tắt; yêu cầu chuyển `DA_CO_KET_QUA`.
@@ -359,14 +376,14 @@ Kế hoạch chi tiết nằm ở [`docs/superpowers/plans/2026-12-07-qlsk-demo.
 | API | 6 | Đợt khám và xác nhận lịch (M01) | ✅ |
 | API | 7 | Học viên, phạm vi tiểu đoàn (K2) | ✅ |
 | API | 8 | Yêu cầu khám và chuyển trạng thái (M05) | 🟡 chưa kiểm thử đủ các chuyển trạng thái |
-| API | 9 | Lượt khám, kết quả tóm tắt, đơn thuốc (M06, M09) | 🟡 test mới có các ca từ chối liên kết sai |
+| API | 9 | Lượt khám, kết quả tóm tắt, đơn thuốc (M06, M09) | ✅ |
 | API | 10 | Phiếu khám, gửi duyệt, sửa có lý do (M02, M03) | ✅ luồng chính |
 | API | 11 | Báo cáo (M13, M14) | 🟡 test quyền và tham số, chưa đối chiếu số liệu |
 | API | 12 | Tài khoản, nhật ký (M15, M16) | ✅ |
 | Web | 13 | Khung Vite, đăng nhập, layout theo vai trò | ✅ |
 | Web | 14 | Màn hình văn thư, quân y tiểu đoàn | ✅ |
-| Web | 15 | Màn hình bác sĩ, chủ nhiệm, quản trị | 🟡 chưa có lượt khám, phiếu khám, đơn thuốc, gửi duyệt phiếu |
-| Test | — | Jest e2e (API), Vitest (web) | ✅ 31/31, 9/9 |
+| Web | 15 | Màn hình bác sĩ, chủ nhiệm, quản trị | ✅ |
+| Test | — | Jest e2e (API), Vitest (web) | ✅ 40/40, 9/9 |
 | E2E | 16 | Playwright cho kịch bản demo | ⬜ |
 
 Thứ tự ưu tiên theo báo cáo: M01 + M05 trước, sau đó M02/M03/M06/M09, rồi báo cáo và quản trị.
@@ -375,7 +392,7 @@ Thứ tự ưu tiên theo báo cáo: M01 + M05 trước, sau đó M02/M03/M06/M0
 
 Đối chiếu trung thực với báo cáo và phạm vi đã chốt:
 
-- **Giao diện chưa đủ luồng khám.** Chưa có màn hình cho bác sĩ ghi lượt khám, lập phiếu khám, chỉ tiêu, điểm chuyên khoa, gửi duyệt và kê đơn. Báo cáo Bảng 5.2 vẫn ghi 16/16 mô đun "chưa làm (đã thiết kế)".
+- **Chưa có luồng trả lại phiếu khám.** Schema có trạng thái `TRA_LAI` nhưng không có chỗ lưu lý do và thiết kế không mô tả thao tác này. Bệnh án nội trú, chuyển tuyến cũng chưa làm. Báo cáo Bảng 5.2 vẫn ghi 16/16 mô đun "chưa làm (đã thiết kế)".
 - **Một login cho mọi vai trò.** `qlsk_app` thuộc cả 5 role `r_*`, nên giới hạn theo vai trò chỉ dựa vào backend, thủ tục và RLS.
 - **Chưa giới hạn tần suất đăng nhập.** Ai biết tên đăng nhập cũng khóa được tài khoản đó bằng 5 lần nhập sai.
 - **Một số quy tắc nghiệp vụ chưa chặn:** đặt yêu cầu sang "đã có kết quả" mà không trả kết quả tóm tắt; quản trị tự khóa tài khoản của mình; gửi lịch cho đợt đã đóng; gán `idTd` không phải tiểu đoàn cho tài khoản hoặc lịch.

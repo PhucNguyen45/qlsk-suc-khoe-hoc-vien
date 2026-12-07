@@ -14,6 +14,7 @@ export type TrangThaiYeuCau =
   'DA_GUI' | 'DA_TIEP_NHAN' | 'TRA_LAI' | 'DANG_KHAM' | 'DA_CO_KET_QUA' | 'DA_HUY'; // YEU_CAU_KHAM.TrangThai
 export type TrangThaiPhieu = 'DANG_KHAM' | 'CHO_DUYET' | 'DA_DUYET' | 'TRA_LAI'; // PHIEU_KHAM.TrangThai
 export type LoaiKham = 'NGOAI_TRU' | 'NOI_TRU'; // LUOT_KHAM.LoaiKham
+export type LoaiChuyenKhoa = 'LAM_SANG' | 'CAN_LAM_SANG'; // DANH_MUC_CHUYEN_KHOA.LoaiCK
 export type LoaiSucKhoe = 1 | 2 | 3 | 4 | 5 | 6; // PHIEU_KHAM.LoaiSucKhoe (CK 1–6)
 
 // Dòng trong view v_TD_HocVien (quân y tiểu đoàn chỉ thấy các cột này)
@@ -133,6 +134,72 @@ export interface PhieuKham {
   NgayKham: string; // DATE
   LoaiSucKhoe: LoaiSucKhoe | null;
   TrangThai: TrangThaiPhieu;
+}
+
+// GET /phieu-kham
+export interface PhieuKhamRow extends PhieuKham {
+  HoTen: string;
+  TenDot: string;
+}
+
+export interface ChiTieuPhieu {
+  MaCT: string;
+  TenCT: string;
+  DonViTinh: string | null;
+  GiaTri: string | null;
+}
+
+export interface ChuyenKhoaPhieu {
+  MaCK: string;
+  TenCK: string;
+  LoaiCK: LoaiChuyenKhoa;
+  DiemSo: number | null;
+  LyDo: string | null;
+}
+
+// GET /phieu-kham/:id
+export interface PhieuKhamChiTiet extends PhieuKhamRow {
+  DiUng: string | null;
+  ChieuCao: number | null;
+  CanNang: number | null;
+  KetLuan: string | null;
+  NgayDuyet: string | null;
+  TenBacSi: string | null;
+  TenNguoiDuyet: string | null;
+  chiTieu: ChiTieuPhieu[];
+  chuyenKhoa: ChuyenKhoaPhieu[];
+}
+
+// GET /luot-kham
+export interface LuotKham {
+  ID_LK: number;
+  ID_HV: number;
+  HoTen: string;
+  DiUng: string | null;
+  ID_YC: number | null;
+  ThoiDiem: string;
+  LoaiKham: LoaiKham;
+  TrieuChung: string | null;
+  NhomBenh: string | null;
+  ChanDoan: string | null;
+  TenBacSi: string | null;
+  SoDonThuoc: number;
+}
+
+// GET /don-thuoc
+export interface DonThuoc {
+  ID_DT: number;
+  NgayKe: string;
+  GhiChu: string | null;
+  TenBacSi: string | null;
+  thuoc: {
+    STT: number;
+    TenThuoc: string;
+    HamLuong: string | null;
+    LieuDung: string | null;
+    DuongDung: string | null;
+    SoNgayDung: number;
+  }[];
 }
 
 export interface NguoiDung {

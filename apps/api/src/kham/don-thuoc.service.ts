@@ -3,11 +3,68 @@ import sql from 'mssql';
 import { DB_POOL } from '../db/db.module';
 import { withSession, type SessionUser } from '../db/session';
 import { assertCungHocVien } from '../common/ownership';
-import type { DonThuocDto, ThuocItemDto } from './don-thuoc.dto';
+import type { DonThuocDto, DonThuocQuery, ThuocItemDto } from './don-thuoc.dto';
+
+interface DauDon {
+  ID_DT: number;
+  ID_HV: number;
+  ID_LK: number | null;
+  NgayKe: Date;
+  GhiChu: string | null;
+  TenBacSi: string | null;
+}
+
+interface DongThuoc {
+  STT: number | null; // NULL khi đơn chưa có dòng thuốc nào
+  TenThuoc: string | null;
+  HamLuong: string | null;
+  LieuDung: string | null;
+  DuongDung: string | null;
+  SoNgayDung: number | null;
+}
+
+type DonThuoc = DauDon & { thuoc: DongThuoc[] };
+type DongDonThuoc = DauDon & DongThuoc;
 
 @Injectable()
 export class DonThuocService {
   constructor(@Inject(DB_POOL) private readonly pool: sql.ConnectionPool) {}
+
+  /** Đơn thuốc kèm các dòng thuốc, mới nhất trước. */
+  list(user: SessionUser, query: DonThuocQuery) {
+    if (query.idLk === undefined && query.idHv === undefined) {
+      throw new BadRequestException('Cần chọn lượt khám (idLk) hoặc học viên (idHv)');
+    }
+    return withSession(this.pool, user, async (tx) => {
+      const r = await new sql.Request(tx)
+        .input('lk', sql.Int, query.idLk ?? null)
+        .input('hv', sql.Int, query.idHv ?? null).query<DongDonThuoc>(`
+          SELECT t.ID_DT, t.ID_HV, t.ID_LK, t.NgayKe, t.GhiChu, bs.HoTen AS TenBacSi,
+                 c.STT, c.TenThuoc, c.HamLuong, c.LieuDung, c.DuongDung, c.SoNgayDung
+          FROM dbo.DON_THUOC AS t
+          LEFT JOIN dbo.NGUOI_DUNG AS bs ON bs.ID_ND = t.ID_BS
+          LEFT JOIN dbo.CHI_TIET_DON_THUOC AS c ON c.ID_DT = t.ID_DT
+          WHERE (@lk IS NULL OR t.ID_LK = @lk) AND (@hv IS NULL OR t.ID_HV = @hv)
+          ORDER BY t.NgayKe DESC, t.ID_DT DESC, c.STT`);
+
+      // Gộp các dòng của cùng một đơn
+      const don = new Map<number, DonThuoc>();
+      for (const { ID_DT, ID_HV, ID_LK, NgayKe, GhiChu, TenBacSi, ...thuoc } of r.recordset) {
+        const d: DonThuoc = don.get(ID_DT) ?? {
+          ID_DT,
+          ID_HV,
+          ID_LK,
+          NgayKe,
+          GhiChu,
+          TenBacSi,
+          thuoc: [],
+        };
+        if (thuoc.STT !== null) d.thuoc.push(thuoc);
+        don.set(ID_DT, d);
+      }
+      return [...don.values()];
+    });
+  }
 
   create(user: SessionUser, dto: DonThuocDto) {
     if ((dto.idLk === undefined) === (dto.idBa === undefined)) {

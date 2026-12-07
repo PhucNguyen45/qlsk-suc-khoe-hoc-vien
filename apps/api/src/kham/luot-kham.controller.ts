@@ -1,14 +1,19 @@
-import { Body, Controller, Post } from '@nestjs/common';
+import { Body, Controller, Get, Post, Query } from '@nestjs/common';
 import { LuotKhamService } from './luot-kham.service';
-import { CreateLuotKhamDto } from './luot-kham.dto';
+import { CreateLuotKhamDto, LuotKhamQuery } from './luot-kham.dto';
 import { CurrentUser, Roles } from '../common/decorators';
 import type { SessionUser } from '../db/session';
 
+@Roles('BAC_SI')
 @Controller('luot-kham')
 export class LuotKhamController {
   constructor(private readonly svc: LuotKhamService) {}
 
-  @Roles('BAC_SI')
+  @Get()
+  list(@CurrentUser() user: SessionUser, @Query() query: LuotKhamQuery) {
+    return this.svc.list(user, query);
+  }
+
   @Post()
   create(@CurrentUser() user: SessionUser, @Body() dto: CreateLuotKhamDto) {
     return this.svc.create(user, dto);

@@ -14,6 +14,11 @@ import {
 } from 'class-validator';
 import { Trim } from '../common/transforms';
 
+export class DonThuocQuery {
+  @IsOptional() @Type(() => Number) @IsInt() idLk?: number;
+  @IsOptional() @Type(() => Number) @IsInt() idHv?: number;
+}
+
 export class ThuocItemDto {
   @IsInt() @Min(1) @Max(255) stt!: number;
   @Trim() @IsString() @MinLength(1) @MaxLength(200) tenThuoc!: string;

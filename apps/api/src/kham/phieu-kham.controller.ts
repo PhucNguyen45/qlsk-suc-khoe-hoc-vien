@@ -1,11 +1,13 @@
-import { Body, Controller, Get, Patch, Post, Put } from '@nestjs/common';
+import { Body, Controller, Get, Patch, Post, Put, Query } from '@nestjs/common';
 import { PhieuKhamService } from './phieu-kham.service';
 import {
   ChiTieuDto,
   ChuyenKhoaDto,
   CreatePhieuKhamDto,
   KetLuanPhieuDto,
+  PhieuKhamQuery,
   SuaPhieuDaDuyetDto,
+  TheLucDto,
 } from './phieu-kham.dto';
 import { CurrentUser, IdParam, Roles } from '../common/decorators';
 import type { SessionUser } from '../db/session';
@@ -42,10 +44,29 @@ export class PhieuKhamController {
     return this.svc.guiDuyet(user, id, dto);
   }
 
+  @Roles('BAC_SI', 'CHU_NHIEM')
+  @Get()
+  list(@CurrentUser() user: SessionUser, @Query() query: PhieuKhamQuery) {
+    return this.svc.list(user, query);
+  }
+
+  // Khai báo trước ':id' để "cho-duyet" không bị hiểu là mã phiếu
   @Roles('CHU_NHIEM')
   @Get('cho-duyet')
   listChoDuyet(@CurrentUser() user: SessionUser) {
     return this.svc.listChoDuyet(user);
+  }
+
+  @Roles('BAC_SI', 'CHU_NHIEM')
+  @Get(':id')
+  detail(@CurrentUser() user: SessionUser, @IdParam() id: number) {
+    return this.svc.detail(user, id);
+  }
+
+  @Roles('BAC_SI')
+  @Put(':id')
+  capNhatTheLuc(@CurrentUser() user: SessionUser, @IdParam() id: number, @Body() dto: TheLucDto) {
+    return this.svc.capNhatTheLuc(user, id, dto);
   }
 
   @Roles('CHU_NHIEM')

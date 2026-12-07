@@ -4,6 +4,7 @@ import {
   ArrayMinSize,
   IsArray,
   IsDateString,
+  IsIn,
   IsInt,
   IsNumber,
   IsOptional,
@@ -15,6 +16,18 @@ import {
   ValidateNested,
 } from 'class-validator';
 import { Trim } from '../common/transforms';
+import { PagingQuery } from '../common/paging';
+
+export class PhieuKhamQuery extends PagingQuery {
+  @IsOptional() @IsIn(['DANG_KHAM', 'CHO_DUYET', 'DA_DUYET', 'TRA_LAI']) trangThai?: string;
+}
+
+/** Ngày khám và thể lực, sửa được khi phiếu chưa gửi duyệt. */
+export class TheLucDto {
+  @IsDateString() ngayKham!: string;
+  @IsOptional() @IsNumber() @Min(0) @Max(999) chieuCao?: number;
+  @IsOptional() @IsNumber() @Min(0) @Max(999) canNang?: number;
+}
 
 export class CreatePhieuKhamDto {
   @IsInt() idHv!: number;

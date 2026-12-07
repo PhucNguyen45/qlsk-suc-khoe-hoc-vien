@@ -8,12 +8,15 @@ import {
 import sql from 'mssql';
 import { DB_POOL } from '../db/db.module';
 import { withSession, type SessionUser } from '../db/session';
+import { offsetOf } from '../common/paging';
 import type {
   ChiTieuDto,
   ChuyenKhoaDto,
   CreatePhieuKhamDto,
   KetLuanPhieuDto,
+  PhieuKhamQuery,
   SuaPhieuDaDuyetDto,
+  TheLucDto,
 } from './phieu-kham.dto';
 
 // PHIEU_KHAM.TrangThai
@@ -23,8 +26,82 @@ type TrangThaiPhieu = 'DANG_KHAM' | 'CHO_DUYET' | 'DA_DUYET' | 'TRA_LAI';
 export class PhieuKhamService {
   constructor(@Inject(DB_POOL) private readonly pool: sql.ConnectionPool) {}
 
+  list(user: SessionUser, query: PhieuKhamQuery) {
+    return withSession(this.pool, user, async (tx) => {
+      const r = await new sql.Request(tx)
+        .input('tt', sql.VarChar(15), query.trangThai ?? null)
+        .input('off', sql.Int, offsetOf(query))
+        .input('size', sql.Int, query.size).query(`
+          SELECT p.ID_PK, p.ID_HV, h.HoTen, p.ID_DK, d.TenDot, p.NgayKham, p.LoaiSucKhoe, p.TrangThai
+          FROM dbo.PHIEU_KHAM AS p
+          JOIN dbo.HOC_VIEN AS h ON h.ID_HV = p.ID_HV
+          JOIN dbo.DOT_KHAM AS d ON d.ID_DK = p.ID_DK
+          WHERE (@tt IS NULL OR p.TrangThai = @tt)
+          ORDER BY p.ID_PK DESC
+          OFFSET @off ROWS FETCH NEXT @size ROWS ONLY`);
+      return r.recordset;
+    });
+  }
+
+  /** Phiếu kèm toàn bộ danh mục chỉ tiêu và chuyên khoa (mục chưa ghi có giá trị NULL). */
+  detail(user: SessionUser, idPk: number) {
+    return withSession(this.pool, user, async (tx) => {
+      const phieu = await new sql.Request(tx).input('id', sql.Int, idPk).query(`
+        SELECT p.ID_PK, p.ID_HV, h.HoTen, h.DiUng, p.ID_DK, d.TenDot, p.NgayKham, p.ChieuCao, p.CanNang,
+               p.LoaiSucKhoe, p.KetLuan, p.TrangThai, p.NgayDuyet,
+               bs.HoTen AS TenBacSi, cn.HoTen AS TenNguoiDuyet
+        FROM dbo.PHIEU_KHAM AS p
+        JOIN dbo.HOC_VIEN AS h ON h.ID_HV = p.ID_HV
+        JOIN dbo.DOT_KHAM AS d ON d.ID_DK = p.ID_DK
+        LEFT JOIN dbo.NGUOI_DUNG AS bs ON bs.ID_ND = p.ID_BS_KetLuan
+        LEFT JOIN dbo.NGUOI_DUNG AS cn ON cn.ID_ND = p.ID_CN_Duyet
+        WHERE p.ID_PK = @id`);
+      if (phieu.recordset.length === 0) throw new NotFoundException('Không tìm thấy phiếu');
+
+      const chiTieu = await new sql.Request(tx).input('id', sql.Int, idPk).query(`
+        SELECT m.MaCT, m.TenCT, m.DonViTinh, k.GiaTri
+        FROM dbo.DANH_MUC_CHI_TIEU AS m
+        LEFT JOIN dbo.CHI_TIEU_KHAM AS k ON k.MaCT = m.MaCT AND k.ID_PK = @id
+        ORDER BY m.MaCT`);
+      const chuyenKhoa = await new sql.Request(tx).input('id', sql.Int, idPk).query(`
+        SELECT m.MaCK, m.TenCK, m.LoaiCK, k.DiemSo, k.LyDo
+        FROM dbo.DANH_MUC_CHUYEN_KHOA AS m
+        LEFT JOIN dbo.KET_QUA_CHUYEN_KHOA AS k ON k.MaCK = m.MaCK AND k.ID_PK = @id
+        ORDER BY m.LoaiCK DESC, m.MaCK`);
+      return {
+        ...phieu.recordset[0],
+        chiTieu: chiTieu.recordset,
+        chuyenKhoa: chuyenKhoa.recordset,
+      };
+    });
+  }
+
+  capNhatTheLuc(user: SessionUser, idPk: number, dto: TheLucDto) {
+    return withSession(this.pool, user, async (tx) => {
+      await this.assertEditable(tx, idPk);
+      await new sql.Request(tx)
+        .input('id', sql.Int, idPk)
+        .input('ngay', sql.Date, dto.ngayKham)
+        .input('cao', sql.Decimal(5, 1), dto.chieuCao ?? null)
+        .input('nang', sql.Decimal(5, 1), dto.canNang ?? null).query(`
+          UPDATE dbo.PHIEU_KHAM SET NgayKham = @ngay, ChieuCao = @cao, CanNang = @nang
+          WHERE ID_PK = @id`);
+      return { idPk };
+    });
+  }
+
   create(user: SessionUser, dto: CreatePhieuKhamDto) {
     return withSession(this.pool, user, async (tx) => {
+      // UQ_PHIEU_HV_DK cũng chặn, kiểm tra trước để báo lỗi dễ hiểu
+      const trung = await new sql.Request(tx)
+        .input('idHv', sql.Int, dto.idHv)
+        .input('idDk', sql.Int, dto.idDk)
+        .query(
+          `SELECT 1 AS ok FROM dbo.PHIEU_KHAM WITH (UPDLOCK, HOLDLOCK) WHERE ID_HV = @idHv AND ID_DK = @idDk`,
+        );
+      if (trung.recordset.length > 0) {
+        throw new ConflictException('Học viên đã có phiếu khám trong đợt này');
+      }
       const r = await new sql.Request(tx)
         .input('idHv', sql.Int, dto.idHv)
         .input('idDk', sql.Int, dto.idDk)
