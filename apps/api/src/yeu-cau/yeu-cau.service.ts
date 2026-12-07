@@ -1,0 +1,106 @@
+import { BadRequestException, Inject, Injectable, NotFoundException } from '@nestjs/common';
+import sql from 'mssql';
+import { DB_POOL } from '../db/db.module';
+import { withSession, type SessionUser } from '../db/session';
+import { offsetOf, type PagingQuery } from '../common/paging';
+import type { CreateYeuCauDto, KetQuaTomTatDto, TrangThaiYeuCauDto } from './yeu-cau.dto';
+
+// Cùng tập cột với v_TD_YeuCau để frontend dùng một kiểu dữ liệu
+const COLS = `yc.ID_YC, yc.ID_TD, yc.ID_HV, hv.HoTen, yc.NgayTao, yc.MucDo, yc.TrangThai,
+              yc.LyDoTraLai, yc.LyDoHuy, yc.ID_NguoiTiepNhan`;
+
+@Injectable()
+export class YeuCauService {
+  constructor(@Inject(DB_POOL) private readonly pool: sql.ConnectionPool) {}
+
+  /** Quân y tiểu đoàn gọi thủ tục; RLS và thủ tục kiểm tra học viên thuộc tiểu đoàn. */
+  create(user: SessionUser, dto: CreateYeuCauDto) {
+    return withSession(this.pool, user, async (tx) => {
+      const r = await new sql.Request(tx)
+        .input('ID_NguoiLap', sql.Int, user.idNd)
+        .input('ID_HV', sql.Int, dto.idHv)
+        .input('TrieuChung', sql.NVarChar(500), dto.trieuChung)
+        .input('MucDo', sql.VarChar(10), dto.mucDo ?? 'THUONG')
+        .input('NgayBatDauTrieuChung', sql.Date, dto.ngayBatDauTrieuChung ?? null)
+        .input('NhietDo', sql.Decimal(4, 1), dto.nhietDo ?? null)
+        .input('Mach', sql.TinyInt, dto.mach ?? null)
+        .input('HuyetAp', sql.VarChar(10), dto.huyetAp ?? null)
+        .input('TienSuBoSung', sql.NVarChar(500), dto.tienSuBoSung ?? null)
+        .output('ID_YC', sql.Int)
+        .execute<{ ID_YC: number }>('dbo.usp_TaoYeuCauKham');
+      return { idYc: r.output.ID_YC };
+    });
+  }
+
+  list(user: SessionUser, paging: PagingQuery, trangThai?: string) {
+    return withSession(this.pool, user, async (tx) => {
+      const isQytd = user.vaiTro === 'QUAN_Y_TD';
+      const from = isQytd
+        ? 'dbo.v_TD_YeuCau AS yc JOIN dbo.HOC_VIEN AS hv ON hv.ID_HV = yc.ID_HV'
+        : 'dbo.YEU_CAU_KHAM AS yc JOIN dbo.HOC_VIEN AS hv ON hv.ID_HV = yc.ID_HV';
+      const r = await new sql.Request(tx)
+        .input('tt', sql.VarChar(15), trangThai ?? null)
+        .input('off', sql.Int, offsetOf(paging))
+        .input('size', sql.Int, paging.size)
+        .query(`
+          SELECT ${COLS} FROM ${from}
+          WHERE (@tt IS NULL OR yc.TrangThai = @tt)
+          ORDER BY CASE yc.MucDo WHEN 'KHAN' THEN 0 ELSE 1 END, yc.NgayTao
+          OFFSET @off ROWS FETCH NEXT @size ROWS ONLY`);
+      return r.recordset;
+    });
+  }
+
+  detail(user: SessionUser, id: number) {
+    return withSession(this.pool, user, async (tx) => {
+      const r = await new sql.Request(tx)
+        .input('id', sql.Int, id)
+        .query(`SELECT ${COLS} FROM dbo.YEU_CAU_KHAM AS yc JOIN dbo.HOC_VIEN AS hv ON hv.ID_HV = yc.ID_HV WHERE yc.ID_YC = @id`);
+      if (r.recordset.length === 0) throw new NotFoundException('Không tìm thấy yêu cầu khám');
+      const ls = await new sql.Request(tx)
+        .input('id', sql.Int, id)
+        .query(`SELECT TrangThaiCu, TrangThaiMoi, ThoiDiem, ID_ND FROM dbo.LICH_SU_YEU_CAU WHERE ID_YC = @id ORDER BY ThoiDiem, ID_LS`);
+      return { ...r.recordset[0], lichSu: ls.recordset };
+    });
+  }
+
+  changeStatus(user: SessionUser, id: number, dto: TrangThaiYeuCauDto) {
+    if ((dto.trangThaiMoi === 'TRA_LAI' || dto.trangThaiMoi === 'DA_HUY') && !dto.lyDo) {
+      throw new BadRequestException('Cần nêu lý do khi trả lại hoặc hủy yêu cầu');
+    }
+    return withSession(this.pool, user, async (tx) => {
+      await new sql.Request(tx)
+        .input('ID_YC', sql.Int, id)
+        .input('TrangThaiMoi', sql.VarChar(15), dto.trangThaiMoi)
+        .input('ID_ND', sql.Int, user.idNd)
+        .input('LyDo', sql.NVarChar(500), dto.lyDo ?? null)
+        .execute('dbo.usp_CapNhatTrangThaiYeuCau');
+      return { idYc: id, trangThai: dto.trangThaiMoi };
+    });
+  }
+
+  ketQuaTomTat(user: SessionUser, dto: KetQuaTomTatDto, id: number) {
+    return withSession(this.pool, user, async (tx) => {
+      await new sql.Request(tx)
+        .input('ID_YC', sql.Int, id)
+        .input('ID_BS', sql.Int, user.idNd)
+        .input('KetLuanChung', sql.NVarChar(500), dto.ketLuanChung)
+        .input('LoiDan', sql.NVarChar(500), dto.loiDan ?? null)
+        .input('CanTheoDoi', sql.Bit, dto.canTheoDoi)
+        .input('CanChuyenTuyen', sql.Bit, dto.canChuyenTuyen)
+        .input('ID_LK', sql.Int, dto.idLk ?? null)
+        .execute('dbo.usp_TraKetQuaTomTat');
+      return { idYc: id, trangThai: 'DA_CO_KET_QUA' };
+    });
+  }
+
+  getKetQua(user: SessionUser, id: number) {
+    return withSession(this.pool, user, async (tx) => {
+      const r = await new sql.Request(tx)
+        .input('id', sql.Int, id)
+        .query(`SELECT * FROM dbo.v_TD_KetQuaTomTat WHERE ID_YC = @id`);
+      if (r.recordset.length === 0) throw new NotFoundException('Chưa có kết quả tóm tắt');
+      return r.recordset[0];
+    });
+  }
+}

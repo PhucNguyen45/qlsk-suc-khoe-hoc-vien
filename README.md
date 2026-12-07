@@ -8,7 +8,7 @@ Hệ thống thông tin quản lý hồ sơ sức khỏe học viên tại Bện
 ![SQL Server](https://img.shields.io/badge/SQL_Server-2022-CC2927?logo=microsoftsqlserver&logoColor=white)
 ![Trạng thái](https://img.shields.io/badge/status-in%20progress-yellow)
 
-> **Trạng thái hiện tại:** cơ sở dữ liệu và dữ liệu mẫu đã hoàn chỉnh; API và giao diện web **chưa có mã nguồn**, đang được triển khai theo kế hoạch 16 task trong [`docs/superpowers/plans/2026-12-07-qlsk-demo.md`](docs/superpowers/plans/2026-12-07-qlsk-demo.md). Báo cáo bài tập lớn ghi nhận cả 16 mô đun ở trạng thái "chưa làm (đã thiết kế)"; repo này bổ sung phần CSDL, dữ liệu seed và kế hoạch để bắt đầu lập trình.
+> **Trạng thái hiện tại:** CSDL, seed, login ứng dụng và Docker Compose đã chạy được. API NestJS và giao diện React đã có mã và build được; một phần luồng đã kiểm thử bằng HTTP. Các màn hình thao tác đã có form; chưa có kịch bản Playwright, và chưa có màn hình nhập lượt khám/kết quả cho bác sĩ. Chi tiết ở mục [Trạng thái dự án](#trạng-thái-dự-án).
 
 ## Mục lục
 
@@ -49,17 +49,16 @@ Dự án nghiên cứu, phân tích và thiết kế một hệ thống thông t
 
 | Thành phần | Trạng thái | Ghi chú |
 |---|---|---|
-| Thiết kế hệ thống | ✅ Hoàn chỉnh | [`docs/superpowers/specs/2026-12-07-qlsk-demo-design.md`](docs/superpowers/specs/2026-12-07-qlsk-demo-design.md) |
-| Kế hoạch triển khai | ✅ Hoàn chỉnh | 16 task, có tiêu chí kiểm thử từng task |
-| CSDL SQL Server | ✅ Hoàn chỉnh | 21 bảng, 6 view, 5 thủ tục, 2 trigger, RLS, 5 role |
-| Dữ liệu seed | ✅ Hoàn chỉnh | 40 học viên, 6 tài khoản, danh mục, đợt khám mẫu |
-| API NestJS (`apps/api`) | ⬜ Chưa có mã | Thư mục mới chỉ có `.gitkeep`; Task 3–12 |
-| Web React (`apps/web`) | ⬜ Chưa có mã | Thư mục mới chỉ có `.gitkeep`; Task 13–15 |
-| Docker Compose, script bootstrap | ⬜ Chưa có | Task 1; hiện chạy CSDL thủ công bằng `docker run` |
-| Login ứng dụng (`db/setup_login.sql`) | ⬜ Chưa có | Task 2; tạm dùng `sa` để nạp CSDL, không dùng cho ứng dụng |
-| Kiểm thử tự động | ⬜ Chưa có | Jest + supertest, Vitest, Playwright; Task 3–16 |
+| Thiết kế hệ thống | ✅ | [`docs/superpowers/specs/2026-12-07-qlsk-demo-design.md`](docs/superpowers/specs/2026-12-07-qlsk-demo-design.md) |
+| Kế hoạch triển khai | ✅ | 16 task, có tiêu chí kiểm thử từng task |
+| CSDL SQL Server | ✅ | 21 bảng, 6 view, 5 thủ tục, 2 trigger, RLS, 5 role; schema trong `db/qlsk_schema_sqlserver.sql` không chỉnh sửa |
+| Migration và seed | ✅ | `db/migrations/0001_seed_demo.sql` (dữ liệu giả lập), `0002_login_app.sql` (login `qlsk_app`) |
+| Docker Compose | ✅ | Service `mssql` và `mssql-init` (chạy migration); không cần shell trên máy Windows |
+| API NestJS (`apps/api`) | 🟡 | Đã có auth, phạm vi tiểu đoàn, các nhóm endpoint của Task 6–12; đã kiểm thử bằng HTTP cho các luồng chính. Bộ test Jest chưa chạy được (xem dưới) |
+| Web React (`apps/web`) | 🟡 | Đăng nhập, layout theo vai trò, danh sách và form thao tác của từng vai trò (tạo học viên, đợt khám, gửi lịch, xác nhận lịch, lập yêu cầu, đổi trạng thái, duyệt phiếu, tạo/khóa tài khoản). Chưa có màn nhập lượt khám, kết quả tóm tắt, đơn thuốc, gửi duyệt phiếu |
+| Kiểm thử tự động | 🟡 | Jest e2e (`apps/api/test`): 18/18 đạt trên CSDL Docker. Vitest: 2/2 đạt. Playwright: chưa có |
 
-Bảng đối chiếu 16 mô đun với trạng thái trong báo cáo nằm ở Bảng 5.2; README này không tuyên bố mô đun nào đã hoàn thành khi chưa có mã chạy được.
+Bảng đối chiếu 16 mô đun với báo cáo nằm ở Bảng 5.2; README này không tuyên bố mô đun nào hoàn thành khi chưa chạy được.
 
 ## Phân tích nghiệp vụ
 
@@ -162,20 +161,27 @@ Nguyên tắc bảo vệ dữ liệu:
 ```
 health-management/
 ├─ apps/
-│  ├─ api/                         NestJS API            ⬜ chưa có mã (Task 3–12)
-│  └─ web/                         React + Vite          ⬜ chưa có mã (Task 13–15)
+│  ├─ api/                         NestJS 11 (TypeScript)
+│  │  ├─ src/                      auth, db (pool + withSession), các module nghiệp vụ
+│  │  └─ test/                     Jest + supertest (e2e trên CSDL Docker)
+│  └─ web/                         React 19 + Vite (TypeScript)
+│     └─ src/                      auth, api client, pages, types/schema.ts
 ├─ db/
-│  ├─ qlsk_schema_sqlserver.sql    ✅ schema CSDL: bảng, view, thủ tục, trigger, RLS, role
-│  └─ seed.sql                     ✅ dữ liệu giả lập: đơn vị, tài khoản, 40 học viên, danh mục
+│  ├─ qlsk_schema_sqlserver.sql    schema gốc, không chỉnh sửa (migration 0000)
+│  ├─ migrate.sh                   runner chạy trong container mssql-init
+│  └─ migrations/
+│     ├─ 0001_seed_demo.sql        dữ liệu giả lập
+│     └─ 0002_login_app.sql        login qlsk_app và quyền tối thiểu
 ├─ docs/
-│  ├─ superpowers/specs/           ✅ thiết kế web app demo
-│  ├─ superpowers/plans/           ✅ kế hoạch triển khai 16 task
-│  └─ bao-cao/                     ✅ báo cáo bài tập lớn (docx, pdf), sơ đồ BFD
-├─ .gitignore
+│  ├─ superpowers/specs/           thiết kế web app demo
+│  ├─ superpowers/plans/           kế hoạch triển khai 16 task
+│  └─ bao-cao/                     báo cáo bài tập lớn, sơ đồ BFD
+├─ docker-compose.yml              service mssql + mssql-init
+├─ .env.example                    khai báo hai biến mật khẩu (không chứa giá trị)
 └─ README.md
 ```
 
-Các file hạ tầng dự kiến (chưa có): `docker-compose.yml`, `db/bootstrap.sh`, `db/setup_login.sql`, `apps/api/...`, `apps/web/...`, `apps/web/e2e/demo.spec.ts`.
+`db/migrate.sh` nằm trong `db/` vì Compose mount thư mục này vào container `mssql-init` và chạy nó ở đó, cạnh các file migration mà nó áp dụng. Script chạy bằng `sh` trong Linux container, nên máy host (Windows) không cần shell; `.gitattributes` buộc file `*.sh` dùng LF để chạy được.
 
 ## Yêu cầu hệ thống
 
@@ -189,119 +195,100 @@ Các file hạ tầng dự kiến (chưa có): `docker-compose.yml`, `db/bootstr
 | Cổng | `1433` cho SQL Server; `3000` cho API; `5173` cho Vite (dự kiến) |
 | Công cụ | `sqlcmd` nằm sẵn trong image SQL Server; không cần cài trên máy |
 
-## Cài đặt và chạy cơ sở dữ liệu
+## Cài đặt và chạy
 
-Phần này chỉ dùng những file **đang có trong repo**. Khi Task 1–2 hoàn thành, thay bằng `docker compose up -d && ./db/bootstrap.sh`.
+Chạy trên Windows (Docker Desktop, WSL2) hoặc Linux. Lệnh dùng PowerShell hoặc bash đều được vì chỉ có `docker compose` và `npm`.
 
 ### 1. Lấy mã nguồn
 
 ```bash
-git clone <URL-của-repo>
+git clone git@github.com:PhucNguyen45/qlsk-suc-khoe-hoc-vien.git
 cd qlsk-suc-khoe-hoc-vien
 ```
 
-### 2. Khởi động SQL Server 2022
+### 2. Tạo file `.env` ở thư mục gốc
 
-Đặt mật khẩu SA mạnh (tối thiểu 8 ký tự, có chữ hoa, chữ thường, số và ký hiệu) trong biến môi trường của shell, **không ghi vào file được commit**:
+Sao chép `.env.example` thành `.env` và điền hai mật khẩu. `.env` không được commit.
 
-```bash
-export MSSQL_SA_PASSWORD='DoiMatKhauNay123!'
+| Biến | Dùng để |
+|---|---|
+| `MSSQL_SA_PASSWORD` | Mật khẩu `sa` của SQL Server (chỉ dùng cho `mssql` và migration). Phải đủ mạnh theo chính sách SQL Server |
+| `MSSQL_APP_PASSWORD` | Mật khẩu login `qlsk_app` mà API dùng |
 
-docker run -d --name qlsk-mssql \
-  -e ACCEPT_EULA=Y \
-  -e MSSQL_SA_PASSWORD="$MSSQL_SA_PASSWORD" \
-  -e MSSQL_PID=Developer \
-  -p 1433:1433 \
-  -v qlsk-mssql-data:/var/opt/mssql \
-  mcr.microsoft.com/mssql/server:2022-latest
-```
-
-### 3. Chờ SQL Server sẵn sàng
+### 3. Khởi động CSDL và áp dụng migration
 
 ```bash
-for i in $(seq 1 60); do
-  docker exec qlsk-mssql /opt/mssql-tools18/bin/sqlcmd \
-    -C -S localhost -U sa -P "$MSSQL_SA_PASSWORD" -Q "SELECT 1" >/dev/null 2>&1 && break
-  sleep 2
-done
+docker compose up -d
+docker compose logs -f mssql-init
 ```
 
-### 4. Nạp schema và dữ liệu seed
+- `mssql` khởi động SQL Server 2022 và có healthcheck.
+- `mssql-init` đợi `mssql` khỏe, rồi chạy `db/migrate.sh`. Script tạo database từ schema gốc nếu chưa có, tạo bảng `dbo.schema_migrations`, và chỉ áp dụng các file trong `db/migrations/` chưa được ghi nhận. Container này thoát sau khi xong (`restart: no`).
+- Chạy lại `docker compose up -d` là an toàn: migration đã áp dụng sẽ bị bỏ qua.
 
-Thứ tự bắt buộc: schema trước, seed sau. `seed.sql` tự dừng nếu bảng `DON_VI` đã có dữ liệu.
+Để thêm thay đổi CSDL sau này, thêm file `db/migrations/0003_ten_mo_ta.sql` (đánh số tiếp theo). Không sửa file migration đã áp dụng. DDL trong SQL Server không nằm trong một transaction chung giữa các file, nên viết mỗi file sao cho chạy lại an toàn hoặc kiểm tra trước khi chạy.
+
+Reset toàn bộ CSDL: `docker compose down -v`, rồi làm lại bước 3.
+
+### 4. Cấu hình API
+
+Tạo `apps/api/.env` (không commit):
+
+```
+DB_HOST=localhost
+DB_PORT=1433
+DB_NAME=QL_SucKhoe_HocVien
+DB_USER=qlsk_app
+DB_PASSWORD=<giá trị MSSQL_APP_PASSWORD>
+JWT_SECRET=<chuỗi ngẫu nhiên, ví dụ 48 ký tự hex>
+PORT=3000
+```
+
+### 5. Chạy API
 
 ```bash
-sed '1s/^\xEF\xBB\xBF//' db/qlsk_schema_sqlserver.sql | \
-docker exec -i qlsk-mssql /opt/mssql-tools18/bin/sqlcmd \
-  -C -I -S localhost -U sa -P "$MSSQL_SA_PASSWORD" -b
-
-docker exec -i qlsk-mssql /opt/mssql-tools18/bin/sqlcmd \
-  -C -I -S localhost -U sa -P "$MSSQL_SA_PASSWORD" -b \
-  < db/seed.sql
+cd apps/api
+npm install
+npm run build
+node --env-file=.env dist/main.js
 ```
 
-Hai điểm cần lưu ý:
+API chạy tại `http://localhost:3000/api`.
 
-- `qlsk_schema_sqlserver.sql` được lưu bằng UTF-8 **có BOM**; nếu đưa thẳng vào `sqlcmd` sẽ báo `Incorrect syntax near '﻿'`. Lệnh `sed` ở trên bỏ 3 byte BOM đầu file. Nếu file được lưu lại không BOM thì bỏ `sed`. Trên macOS/BSD, `sed` không hiểu `\xEF`; thay bằng `perl -CSD -pe 's/^\x{FEFF}//' db/qlsk_schema_sqlserver.sql`.
-- Cần cờ `-I` để bật `QUOTED_IDENTIFIER`; thiếu cờ này `CREATE INDEX` thất bại với lỗi `SET options ... QUOTED_IDENTIFIER`.
+> `npm run dev` (`tsx watch`) không phát ra metadata decorator, nên DI của NestJS lỗi khi khởi động. Dùng `build` + `start` như trên cho đến khi đổi sang bộ build khác.
 
-`qlsk_schema_sqlserver.sql` tự tạo database `QL_SucKhoe_HocVien` nếu chưa có, nên chỉ chạy trên một database trống để ID `IDENTITY` khớp với seed.
-
-### 5. Kiểm tra kết quả
+### 6. Chạy giao diện
 
 ```bash
-docker exec -i qlsk-mssql /opt/mssql-tools18/bin/sqlcmd \
-  -C -I -S localhost -U sa -P "$MSSQL_SA_PASSWORD" -d QL_SucKhoe_HocVien -W -s '|' \
-  -Q "EXEC sp_set_session_context N'VAI_TRO', N'BAC_SI';
-      SELECT 'HOC_VIEN' AS Bang, COUNT(*) AS SoDong FROM dbo.HOC_VIEN
-      UNION ALL SELECT 'NGUOI_DUNG', COUNT(*) FROM dbo.NGUOI_DUNG;"
+cd apps/web
+npm install
+npm run dev
 ```
 
-Kỳ vọng: `HOC_VIEN` = 40, `NGUOI_DUNG` = 6.
-
-Lưu ý: `HOC_VIEN` chịu RLS nên phải đặt `SESSION_CONTEXT` trong **cùng phiên** mới đếm được. Khối `SELECT` kiểm tra ở cuối `db/seed.sql` chạy khi chưa có context, vì vậy nó hiển thị `HOC_VIEN` và `LICH_DOT_KHAM` bằng 0 — đó là hành vi đúng của RLS, không phải seed lỗi.
-
-### 6. Thử nhanh RLS theo tiểu đoàn
-
-Chạy cả hai lệnh trong **cùng một phiên** `sqlcmd` (cùng một `-Q`):
-
-```bash
-docker exec -i qlsk-mssql /opt/mssql-tools18/bin/sqlcmd \
-  -C -I -S localhost -U sa -P "$MSSQL_SA_PASSWORD" -d QL_SucKhoe_HocVien -W \
-  -Q "EXEC sp_set_session_context N'VAI_TRO', N'QUAN_Y_TD';
-      EXEC sp_set_session_context N'ID_TD', 1;
-      SELECT COUNT(*) AS SoHocVienTD1 FROM dbo.HOC_VIEN;"
-```
-
-Kỳ vọng: `20` (mỗi tiểu đoàn 20 học viên). Nếu chưa đặt context, truy vấn trả `0` dòng vì RLS lọc hết.
-
-> Thử nghiệm trên SQL Server 2022 cho thấy FILTER predicate áp dụng cho **mọi** kết nối, kể cả `sa` (`dbo`, `db_owner`, `sysadmin`): không có `SESSION_CONTEXT` thì `HOC_VIEN` trả 0 dòng. Tuy vậy `sa` vẫn bỏ qua toàn bộ `GRANT` của các role `r_*`, nên ứng dụng phải dùng login riêng `qlsk_app` (Task 2) để giới hạn cả quyền trên đối tượng lẫn phạm vi dòng.
+Vite chạy tại `http://localhost:5173` và proxy `/api` sang `localhost:3000`.
 
 ### Ghi chú vận hành
 
-- Image cũ dùng `/opt/mssql-tools/bin/sqlcmd` và không hỗ trợ `-C`; khi đó bỏ `-C` và đổi đường dẫn.
-- `2022-latest` là **tag động**: khi Docker báo image out-of-date, chạy `docker pull mcr.microsoft.com/mssql/server:2022-latest` rồi làm lại bước 2–4. Bản đã kiểm thử: `16.0.4315.2 (CU27-GDR)`.
-- Reset toàn bộ CSDL: `docker rm -f qlsk-mssql && docker volume rm qlsk-mssql-data`, rồi làm lại bước 2–4.
-- Chạy lại `seed.sql` trên CSDL đã có dữ liệu sẽ bị chặn bởi `THROW 51000`, tránh nhân đôi dữ liệu.
-- Các lệnh `npm run start:dev` (API) và `npm run dev` (web) chỉ dùng được **sau khi** Task 3 và Task 13 hoàn thành.
+- `HOC_VIEN`, `LICH_DOT_KHAM` và `YEU_CAU_KHAM` chịu RLS nên cần `SESSION_CONTEXT` trong cùng phiên. Khi kiểm tra bằng `sqlcmd` tay, phải đặt context trong cùng một phiên (cùng một file `-i` hoặc cùng `-Q`), nếu không bảng sẽ trả 0 dòng.
+- `2022-latest` là tag động. Khi cần cập nhật: `docker compose pull mssql`, rồi `docker compose up -d`. Bản đã kiểm thử: `16.0.4315.2 (CU27-GDR)`.
+- Dữ liệu seed chỉ nạp một lần; `0001_seed_demo.sql` dừng bằng `THROW 51000` nếu `DON_VI` đã có dữ liệu.
 
 ## Biến môi trường
 
-Chưa có `.env.example` trong repo; danh sách dưới đây là hợp đồng dự kiến giữa API và hạ tầng (Task 3). `.env` đã nằm trong `.gitignore`.
-
-| Biến | Ý nghĩa | Ghi chú |
+| File | Biến | Ý nghĩa |
 |---|---|---|
-| `DB_HOST`, `DB_PORT` | Địa chỉ SQL Server | Mặc định `localhost`, `1433` |
-| `DB_NAME` | Tên database | `QL_SucKhoe_HocVien` |
-| `DB_USER`, `DB_PASSWORD` | Login ứng dụng | Là `qlsk_app`, **không phải** `sa`/`db_owner` |
-| `JWT_SECRET` | Khóa ký JWT | Chuỗi ngẫu nhiên đủ dài, không commit |
-| `PORT` | Cổng API | Mặc định `3000` |
-| `MSSQL_SA_PASSWORD` | Mật khẩu SA | Chỉ dùng khi khởi động/nạp CSDL, không cấp cho API |
-| `FIELD_ENC_KEY`, `HMAC_KEY` | Khóa mã hóa CCCD/BHYT (K5) | **Chưa dùng** vì K5 bị bỏ khỏi phạm vi |
+| `.env` (gốc) | `MSSQL_SA_PASSWORD` | Mật khẩu `sa`, chỉ dùng cho `mssql` và `mssql-init` |
+| `.env` (gốc) | `MSSQL_APP_PASSWORD` | Mật khẩu login `qlsk_app`, truyền vào migration |
+| `apps/api/.env` | `DB_HOST`, `DB_PORT`, `DB_NAME` | Địa chỉ và tên database |
+| `apps/api/.env` | `DB_USER`, `DB_PASSWORD` | `qlsk_app` và mật khẩu của nó. API **không** dùng `sa` |
+| `apps/api/.env` | `JWT_SECRET` | Khóa ký JWT, không commit |
+| `apps/api/.env` | `PORT` | Cổng API, mặc định `3000` |
+
+Các khóa `FIELD_ENC_KEY`/`HMAC_KEY` của thiết kế cũ không được dùng vì K5 đã bị bỏ khỏi phạm vi.
 
 ## Tài khoản demo
 
-`db/seed.sql` tạo sẵn 6 tài khoản, mật khẩu chung `Demo@2026` (băm argon2id, không lưu dạng rõ):
+`db/migrations/0001_seed_demo.sql` tạo sẵn 6 tài khoản, mật khẩu chung `Demo@2026` (băm argon2id, không lưu dạng rõ):
 
 | Tên đăng nhập | Vai trò | Tiểu đoàn | Ghi chú |
 |---|---|---|---|
@@ -312,31 +299,42 @@ Chưa có `.env.example` trong repo; danh sách dưới đây là hợp đồng 
 | `qytd1` | `QUAN_Y_TD` | 1 (Tiểu đoàn 1) | Chỉ thấy dữ liệu TD1 |
 | `qytd2` | `QUAN_Y_TD` | 2 (Tiểu đoàn 2) | Chỉ thấy dữ liệu TD2 |
 
-> Đây là mật khẩu cho **dữ liệu giả lập**, không dùng cho triển khai thật. Luồng đăng nhập chỉ hoạt động sau khi Task 4 hoàn thành. Dữ liệu seed gồm 40 học viên (20 mỗi tiểu đoàn), CCCD 12 chữ số giả lập, không phải dữ liệu thật.
+> Đây là mật khẩu cho **dữ liệu giả lập**, không dùng cho triển khai thật. Dữ liệu seed gồm 40 học viên (20 mỗi tiểu đoàn), CCCD 12 chữ số giả lập, không phải dữ liệu thật.
 
 ## Kiểm thử
 
-Khung kiểm thử chưa được dựng (⬜). Khi triển khai, các ca sau là **bắt buộc** vì chúng kiểm chứng trực tiếp các kiểm soát trong báo cáo:
-
-| Ca kiểm thử | Kỳ vọng | Kiểm chứng |
+| Bộ test | Lệnh | Trạng thái |
 |---|---|---|
-| `qytd1` gọi `GET /api/hoc-vien/:id` của học viên TD2 | 404 | K2, RLS + ScopeGuard |
-| `qytd1` tạo yêu cầu khám cho học viên TD2 | 404 (mã 50021) | K2 |
-| Quân y tiểu đoàn gọi route tiếp nhận yêu cầu | 403 | K1, phân vai |
-| Hai request liên tiếp dùng chung connection, vai trò khác nhau | Không rò quyền của request trước | `SESSION_CONTEXT` + pool |
-| Sửa phiếu đã duyệt không có lý do | 409, không sinh bản ghi lỗi | K3, K8, trigger |
-| Sửa phiếu đã duyệt có lý do | 200 và `NHAT_KY` có dòng `SUA_PHIEU_DA_DUYET` | K3, K4 |
-| `UPDATE`/`DELETE` trực tiếp trên `NHAT_KY` | 403 (mã 50090) | K4, trigger |
-| Chuyển trạng thái không hợp lệ (ví dụ `DA_GUI → DANG_KHAM`) | 409, thông báo tiếng Việt | `CHUYEN_TRANG_THAI_YC` |
-| Lập hai phiếu khám cùng học viên và đợt | 409, không 500 | `UQ_PHIEU_HV_DK` |
-| CCCD 11 chữ số hoặc 13 chữ số | 400 trước khi xuống CSDL | Kiểm tra đầu vào |
-| Họ tên tiếng Việt có dấu ghi rồi đọc lại | Không mất dấu | `NVARCHAR` + driver |
+| Vitest (web) | `cd apps/web && npm test` | 2/2 đạt (`RequireRole`) |
+| Jest e2e (API) | `cd apps/api && npm test` | 18/18 đạt. Gồm đăng nhập, phân quyền theo vai trò, phạm vi tiểu đoàn, validation, xác nhận lịch, sửa phiếu đã duyệt (kể cả lý do toàn khoảng trắng), tài khoản. Cần CSDL đang chạy |
+| Playwright (kịch bản demo) | — | Chưa có |
 
-Lệnh dự kiến sau khi có mã: `cd apps/api && npm test` (Jest + supertest trên CSDL Docker), `cd apps/web && npm test` (Vitest), `cd apps/web && npx playwright test` (kịch bản demo).
+Các kiểm tra thủ công đã chạy qua HTTP (API đang chạy, build từ `dist/`):
+
+- `qytd1` gọi học viên TD2: 404; `qytd1` xem lịch: chỉ thấy TD1.
+- Văn thư gọi `/tai-khoan`, bác sĩ gọi `/bao-cao/*`: 403.
+- Xác nhận lịch lần hai: 409.
+- Sửa phiếu đã duyệt với lý do chỉ có khoảng trắng: 400; có lý do: 200 và ghi `NHAT_KY`.
+- Sửa phiếu đã duyệt không có `LY_DO_SUA` trực tiếp trên CSDL: trigger chặn, mã 50040.
+
+Các ca này là **yêu cầu nghiệm thu** từ thiết kế. Khi bộ Jest chạy được, phải đưa đủ vào test:
+
+| Ca | Kỳ vọng | Kiểm chứng |
+|---|---|---|
+| `qytd1` gọi `GET /api/hoc-vien/:id` của học viên TD2 | 404 | Phạm vi tiểu đoàn (RLS) |
+| Quân y tiểu đoàn gọi route tiếp nhận yêu cầu | 403 | Phân vai trò |
+| Sửa phiếu đã duyệt không có lý do | 400 (DTO) hoặc 409 (trigger 50040) | Trigger, DTO |
+| `UPDATE`/`DELETE` trực tiếp trên `NHAT_KY` | bị chặn (mã 50090) | Trigger |
+| Chuyển trạng thái không hợp lệ | 409, thông báo tiếng Việt | `CHUYEN_TRANG_THAI_YC` |
+| Lập hai phiếu khám cùng học viên và đợt | 409 | `UQ_PHIEU_HV_DK` |
+| CCCD không đủ 12 chữ số | 400 trước khi xuống CSDL | Validation |
+| Hai request liên tiếp dùng chung pool, vai trò khác nhau | Không rò quyền | `SESSION_CONTEXT` |
+
+Chạy test: `cd apps/api && npm test`, `cd apps/web && npm test`.
 
 ## Kịch bản demo
 
-Kịch bản nghiệm thu theo thiết kế, dự kiến chạy bằng Playwright:
+Kịch bản nghiệm thu theo thiết kế (chưa tự động hóa; sẽ chạy bằng Playwright ở Task 16). Các bước 1–3 cần form tạo/duyệt ở web, hiện chưa có:
 
 1. `qytd1` tạo yêu cầu khám cho học viên thuộc TD1; yêu cầu ở trạng thái `DA_GUI`.
 2. `bacsi` tiếp nhận, ghi chỉ tiêu và điểm chuyên khoa, kê đơn, trả kết quả tóm tắt; yêu cầu chuyển `DA_CO_KET_QUA`.
@@ -347,26 +345,27 @@ Kịch bản nghiệm thu theo thiết kế, dự kiến chạy bằng Playwrigh
 
 ## Lộ trình
 
-Kế hoạch chi tiết từng bước nằm ở [`docs/superpowers/plans/2026-12-07-qlsk-demo.md`](docs/superpowers/plans/2026-12-07-qlsk-demo.md). Tóm tắt:
+Kế hoạch chi tiết nằm ở [`docs/superpowers/plans/2026-12-07-qlsk-demo.md`](docs/superpowers/plans/2026-12-07-qlsk-demo.md).
 
 | Nhóm | Task | Nội dung | Trạng thái |
 |---|---|---|---|
-| Hạ tầng | 1 | `docker-compose.yml`, `db/bootstrap.sh` | ⬜ |
-| Hạ tầng | 2 | `db/setup_login.sql` (login `qlsk_app` + 5 role) | 🟡 seed xong, thiếu login |
-| API | 3 | Khung NestJS, pool `mssql`, `withSession`, test rò session | ⬜ |
-| API | 4 | Đăng nhập, khóa sau 5 lần sai, JWT, guard | ⬜ |
-| API | 5 | Ánh xạ lỗi CSDL → HTTP, validator dùng chung | ⬜ |
-| API | 6 | Đợt khám và xác nhận lịch (M01) | ⬜ |
-| API | 7 | Học viên, phạm vi theo tiểu đoàn (K2) | ⬜ |
-| API | 8 | Yêu cầu khám và chuyển trạng thái (M05) | ⬜ |
-| API | 9 | Lượt khám, kết quả tóm tắt, đơn thuốc (M06, M09) | ⬜ |
-| API | 10 | Phiếu khám, gửi duyệt, sửa có lý do (M02, M03) | ⬜ |
-| API | 11 | Báo cáo loại sức khỏe, nhóm bệnh (M13, M14) | ⬜ |
-| API | 12 | Tài khoản, nhật ký (M15, M16) | ⬜ |
-| Web | 13 | Khung Vite, đăng nhập, layout theo vai trò | ⬜ |
-| Web | 14 | Màn hình văn thư, quân y tiểu đoàn | ⬜ |
-| Web | 15 | Màn hình bác sĩ, chủ nhiệm, quản trị | ⬜ |
-| E2E | 16 | Playwright cho kịch bản demo, hoàn thiện README | 🟡 README đã có |
+| Hạ tầng | 1 | Docker Compose, `mssql-init` chạy migration | ✅ |
+| Hạ tầng | 2 | Seed và login `qlsk_app` (migration 0001, 0002) | ✅ |
+| API | 3 | Khung NestJS, pool `mssql`, `withSession` | ✅ (chưa có test rò session riêng) |
+| API | 4 | Đăng nhập, khóa sau 5 lần sai, JWT, guard | ✅ kiểm thử HTTP; khóa tài khoản chưa kiểm thử tự động |
+| API | 5 | Ánh xạ lỗi CSDL → HTTP, validator | ✅ |
+| API | 6 | Đợt khám và xác nhận lịch (M01) | 🟡 tạo đợt, gửi lịch, xác nhận đã kiểm thử tay |
+| API | 7 | Học viên, phạm vi tiểu đoàn (K2) | ✅ |
+| API | 8 | Yêu cầu khám và chuyển trạng thái (M05) | 🟡 chưa kiểm thử đủ các chuyển trạng thái |
+| API | 9 | Lượt khám, kết quả tóm tắt, đơn thuốc (M06, M09) | 🟡 đơn thuốc đã kiểm thử tay |
+| API | 10 | Phiếu khám, gửi duyệt, sửa có lý do (M02, M03) | ✅ luồng chính |
+| API | 11 | Báo cáo (M13, M14) | 🟡 đã gọi thành công |
+| API | 12 | Tài khoản, nhật ký (M15, M16) | 🟡 tạo, khóa, đổi trạng thái đã kiểm thử tay |
+| Web | 13 | Khung Vite, đăng nhập, layout theo vai trò | ✅ |
+| Web | 14 | Màn hình văn thư, quân y tiểu đoàn | ✅ tạo học viên, tạo đợt, gửi lịch, lập yêu cầu, xác nhận lịch |
+| Web | 15 | Màn hình bác sĩ, chủ nhiệm, quản trị | 🟡 đổi trạng thái yêu cầu, duyệt phiếu, tạo và khóa tài khoản đã có; chưa có nhập lượt khám, kết quả, đơn thuốc, gửi duyệt phiếu |
+| Test | — | Jest e2e (API) | ✅ 18/18 |
+| E2E | 16 | Playwright cho kịch bản demo | ⬜ |
 
 Thứ tự ưu tiên theo báo cáo: M01 + M05 trước, sau đó M02/M03/M06/M09, rồi báo cáo và quản trị.
 
@@ -374,7 +373,7 @@ Thứ tự ưu tiên theo báo cáo: M01 + M05 trước, sau đó M02/M03/M06/M0
 
 Đối chiếu trung thực với báo cáo và phạm vi đã chốt:
 
-- **Chưa có chương trình chạy được.** API và web chưa có mã; 16/16 mô đun vẫn ở trạng thái "chưa làm (đã thiết kế)" như Bảng 5.2.
+- **Chương trình mới chạy một phần.** API và web đã có mã và chạy được các luồng đọc và đăng nhập; các thao tác tạo/duyệt trên web chưa có, và bộ test tự động chưa đạt. Báo cáo Bảng 5.2 vẫn ghi 16/16 mô đun "chưa làm (đã thiết kế)".
 - **K3–K6 bị bỏ khỏi phạm vi** theo yêu cầu "dựng theo schema, không thêm bớt": không thêm cột `NgayCapNhat`/`ID_NguoiCapNhat`, không có bảng nhật ký truy cập riêng, không mã hóa CCCD/BHYT, không thêm `HanXuLy`.
 - **Dữ liệu định danh đang ở dạng rõ:** `HOC_VIEN.SoCCCD` là `CHAR(12)` có `UNIQUE`, `SoBHYT` là `VARCHAR(15)`. Chỉ được coi là dữ liệu giả lập.
 - **Nhật ký chỉ ghi thao tác ghi.** Schema không có bảng ghi lượt xem; đăng nhập cũng không được ghi nhật ký (schema không có hành động tương ứng). Đây là điểm cần ghi vào mục "Hạn chế" của báo cáo.
@@ -389,7 +388,8 @@ Thứ tự ưu tiên theo báo cáo: M01 + M05 trước, sau đó M02/M03/M06/M0
 - [Thiết kế web app demo](docs/superpowers/specs/2026-12-07-qlsk-demo-design.md) — phạm vi, kiến trúc, API, phân quyền, ánh xạ lỗi.
 - [Kế hoạch triển khai 16 task](docs/superpowers/plans/2026-12-07-qlsk-demo.md) — từng bước, tiêu chí kiểm thử, Review Focus.
 - [Schema SQL Server](db/qlsk_schema_sqlserver.sql) — nguồn sự thật về bảng, view, thủ tục, trigger, RLS.
-- [Dữ liệu seed](db/seed.sql) — tài khoản, đơn vị, học viên, danh mục, đợt khám mẫu.
+- [Dữ liệu seed](db/migrations/0001_seed_demo.sql) — tài khoản, đơn vị, học viên, danh mục, đợt khám mẫu.
+- [Migration và runner](db/migrate.sh) — áp dụng schema, seed và login theo thứ tự.
 - [Báo cáo bài tập lớn (docx)](<docs/bao-cao/Bao_Cao_Bai_Tap_Lon_Quan_Ly_Suc_Khoe_Hoc_Vien.docx>) · [bản chi tiết (pdf)](docs/bao-cao/2_BanChitiet.pdf)
 - [Sơ đồ phân rã chức năng](docs/bao-cao/so_do_phan_ra_chuc_nang.jpg)
 

@@ -5,7 +5,7 @@
 set -eu
 
 DB=QL_SucKhoe_HocVien
-SQLCMD="/opt/mssql-tools18/bin/sqlcmd -C -I -S mssql -U sa -P $MSSQL_SA_PASSWORD -b"
+SQLCMD="/opt/mssql-tools18/bin/sqlcmd -C -I -S mssql -U sa -P $MSSQL_SA_PASSWORD -b -v MSSQL_APP_PASSWORD=$MSSQL_APP_PASSWORD"
 
 scalar() {
   $SQLCMD -d "$1" -h -1 -W -Q "SET NOCOUNT ON; $2" | tr -d '[:space:]'
