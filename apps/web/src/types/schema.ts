@@ -1,0 +1,127 @@
+// Kiểu dữ liệu lấy trực tiếp từ db/qlsk_schema_sqlserver.sql.
+// Tên trường giữ nguyên như trong schema (ID_HV, HoTen, ...).
+
+export type Role = 'VAN_THU' | 'BAC_SI' | 'CHU_NHIEM' | 'QUAN_TRI' | 'QUAN_Y_TD'; // NGUOI_DUNG.VaiTro
+
+export type TrangThaiNguoiDung = 'HOAT_DONG' | 'KHOA'; // NGUOI_DUNG.TrangThai
+export type CapDonVi = 'TIEU_DOAN' | 'DAI_DOI' | 'LOP'; // DON_VI.CapDV
+export type GioiTinh = 'NAM' | 'NU'; // HOC_VIEN.GioiTinh
+export type LoaiDot = 'DAU_VAO' | 'DINH_KY'; // DOT_KHAM.LoaiDot
+export type TrangThaiDot = 'NHAP' | 'DA_GUI' | 'DANG_KHAM' | 'DA_DONG'; // DOT_KHAM.TrangThai
+export type TrangThaiXacNhanLich = 'CHO_XAC_NHAN' | 'DA_XAC_NHAN'; // LICH_DOT_KHAM.TrangThaiXacNhan
+export type MucDo = 'THUONG' | 'KHAN'; // YEU_CAU_KHAM.MucDo
+export type TrangThaiYeuCau =
+  | 'DA_GUI'
+  | 'DA_TIEP_NHAN'
+  | 'TRA_LAI'
+  | 'DANG_KHAM'
+  | 'DA_CO_KET_QUA'
+  | 'DA_HUY'; // YEU_CAU_KHAM.TrangThai
+export type TrangThaiPhieu = 'DANG_KHAM' | 'CHO_DUYET' | 'DA_DUYET' | 'TRA_LAI'; // PHIEU_KHAM.TrangThai
+export type LoaiKham = 'NGOAI_TRU' | 'NOI_TRU'; // LUOT_KHAM.LoaiKham
+export type LoaiSucKhoe = 1 | 2 | 3 | 4 | 5 | 6; // PHIEU_KHAM.LoaiSucKhoe (CK 1–6)
+
+// Dòng trong view v_TD_HocVien (quân y tiểu đoàn chỉ thấy các cột này)
+export interface VTdHocVien {
+  ID_HV: number;
+  HoTen: string;
+  ID_DV: number;
+  ID_TD: number;
+}
+
+// Dòng trong view v_TD_YeuCau
+export interface VTdYeuCau {
+  ID_YC: number;
+  ID_TD: number;
+  ID_HV: number;
+  HoTen: string;
+  NgayTao: string; // DATETIME2, ISO 8601
+  MucDo: MucDo;
+  TrangThai: TrangThaiYeuCau;
+  LyDoTraLai: string | null;
+  LyDoHuy: string | null;
+}
+
+// Dòng trong view v_TD_LichDotKham
+export interface VTdLichDotKham {
+  ID_LICH: number;
+  ID_TD: number;
+  ID_DK: number;
+  TenDot: string;
+  LoaiDot: LoaiDot;
+  NgayGioKham: string;
+  TrangThaiXacNhan: TrangThaiXacNhanLich;
+  ThoiHanXacNhan: string | null; // DATE
+}
+
+// Dòng trong view v_TD_KetQuaTomTat
+export interface VTdKetQuaTomTat {
+  ID_YC: number;
+  ID_TD: number;
+  HoTen: string;
+  KetLuanChung: string;
+  LoiDan: string | null;
+  CanTheoDoi: boolean;
+  CanChuyenTuyen: boolean;
+  NgayTra: string;
+}
+
+// Dòng trong view v_BaoCao_LoaiSucKhoe
+export interface BaoCaoLoaiSucKhoe {
+  ID_DK: number;
+  TenDot: string;
+  ID_TD: number;
+  TenTieuDoan: string;
+  LoaiSucKhoe: LoaiSucKhoe;
+  SoHocVien: number;
+}
+
+// Dòng trong view v_BaoCao_NhomBenh
+export interface BaoCaoNhomBenh {
+  Nam: number;
+  Thang: number;
+  NhomBenh: string | null;
+  LoaiKham: LoaiKham;
+  SoLuotKham: number;
+}
+
+// Các bảng/cột dùng trực tiếp ở màn hình quản trị và văn thư
+export interface DotKham {
+  ID_DK: number;
+  TenDot: string;
+  LoaiDot: LoaiDot;
+  NgayBatDau: string; // DATE
+  NgayKetThuc: string; // DATE
+  ThoiHanXacNhan: string | null; // DATE
+  TrangThai: TrangThaiDot;
+}
+
+export interface PhieuKham {
+  ID_PK: number;
+  ID_HV: number;
+  ID_DK: number;
+  NgayKham: string; // DATE
+  LoaiSucKhoe: LoaiSucKhoe | null;
+  TrangThai: TrangThaiPhieu;
+}
+
+export interface NguoiDung {
+  ID_ND: number;
+  TenDangNhap: string;
+  HoTen: string;
+  VaiTro: Role;
+  ID_TD: number | null;
+  TrangThai: TrangThaiNguoiDung;
+  SoLanDangNhapSai: number;
+}
+
+export interface NhatKy {
+  ID_NK: number;
+  ThoiDiem: string; // DATETIME2
+  ID_ND: number | null;
+  TenDangNhap: string | null;
+  HanhDong: string;
+  BangDuLieu: string | null;
+  KhoaDuLieu: string | null;
+  LyDo: string | null;
+}
