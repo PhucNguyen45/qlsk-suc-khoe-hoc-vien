@@ -348,7 +348,6 @@ Các ca nghiệm thu trong thiết kế **chưa có test tự động**:
 | `UPDATE`/`DELETE` trực tiếp trên `NHAT_KY` | Bị chặn (mã 50090) | Trigger |
 | Sửa phiếu đã duyệt trực tiếp trên CSDL, không có `LY_DO_SUA` | Bị chặn (mã 50040) | Trigger (đã thử tay) |
 | Chuyển trạng thái yêu cầu không hợp lệ | 409 | `CHUYEN_TRANG_THAI_YC` |
-| Lập hai phiếu khám cùng học viên và đợt | 409 | `UQ_PHIEU_HV_DK` |
 | Hai request liên tiếp dùng chung connection, vai trò khác nhau | Không rò quyền | `SESSION_CONTEXT` |
 
 ## Kịch bản demo
@@ -356,7 +355,7 @@ Các ca nghiệm thu trong thiết kế **chưa có test tự động**:
 Kịch bản nghiệm thu theo thiết kế, làm được trên giao diện (chưa tự động hóa trong repo):
 
 1. `qytd1` tạo yêu cầu khám cho học viên thuộc TD1; yêu cầu ở trạng thái `DA_GUI`.
-2. `bacsi` tiếp nhận, ghi chỉ tiêu và điểm chuyên khoa, kê đơn, trả kết quả tóm tắt; yêu cầu chuyển `DA_CO_KET_QUA`.
+2. `bacsi` tiếp nhận, bắt đầu khám, ghi lượt khám, kê đơn, trả kết quả tóm tắt; yêu cầu chuyển `DA_CO_KET_QUA`. Sau đó lập phiếu khám đợt, ghi chỉ tiêu, điểm chuyên khoa và gửi duyệt.
 3. `chunhiem` duyệt phiếu khám. Thử sửa phiếu đã duyệt: bị chặn; nhập lý do thì sửa được và có dòng nhật ký.
 4. `qytd2` đăng nhập, tìm học viên của TD1: không thấy (404 hoặc danh sách rỗng).
 5. `admin` xem nhật ký: thấy thao tác thêm yêu cầu, trả kết quả, sửa phiếu có lý do.
@@ -369,7 +368,7 @@ Kế hoạch chi tiết nằm ở [`docs/superpowers/plans/2026-12-07-qlsk-demo.
 | Nhóm | Task | Nội dung | Trạng thái |
 |---|---|---|---|
 | Hạ tầng | 1 | Docker Compose, `mssql-init` chạy migration | ✅ |
-| Hạ tầng | 2 | Seed và login `qlsk_app` (migration 0001, 0002) | ✅ |
+| Hạ tầng | 2 | Seed và login `qlsk_app` (migration 0001–0003) | ✅ |
 | API | 3 | Khung NestJS, pool `mssql`, `withSession` | ✅ (chưa có test rò session riêng) |
 | API | 4 | Đăng nhập, khóa sau 5 lần sai, JWT, guard | ✅ |
 | API | 5 | Ánh xạ lỗi CSDL → HTTP, validator | ✅ |
@@ -395,7 +394,7 @@ Thứ tự ưu tiên theo báo cáo: M01 + M05 trước, sau đó M02/M03/M06/M0
 - **Chưa có luồng trả lại phiếu khám.** Schema có trạng thái `TRA_LAI` nhưng không có chỗ lưu lý do và thiết kế không mô tả thao tác này. Bệnh án nội trú, chuyển tuyến cũng chưa làm. Báo cáo Bảng 5.2 vẫn ghi 16/16 mô đun "chưa làm (đã thiết kế)".
 - **Một login cho mọi vai trò.** `qlsk_app` thuộc cả 5 role `r_*`, nên giới hạn theo vai trò chỉ dựa vào backend, thủ tục và RLS.
 - **Chưa giới hạn tần suất đăng nhập.** Ai biết tên đăng nhập cũng khóa được tài khoản đó bằng 5 lần nhập sai.
-- **Một số quy tắc nghiệp vụ chưa chặn:** đặt yêu cầu sang "đã có kết quả" mà không trả kết quả tóm tắt; quản trị tự khóa tài khoản của mình; gửi lịch cho đợt đã đóng; gán `idTd` không phải tiểu đoàn cho tài khoản hoặc lịch.
+- **Một số quy tắc nghiệp vụ API chưa chặn:** đặt yêu cầu sang "đã có kết quả" mà không trả kết quả tóm tắt và quản trị tự khóa tài khoản của mình (giao diện không cho, gọi API trực tiếp thì được); gửi lịch cho đợt đã đóng; gán `idTd` không phải tiểu đoàn cho tài khoản hoặc lịch.
 - **Báo cáo theo tháng tính theo giờ UTC,** nên lượt khám trước 07:00 ngày đầu tháng rơi vào tháng trước.
 - **Cấu hình chỉ hợp cho demo:** cookie chưa đặt `Secure`, tin mọi chứng chỉ của SQL Server, cổng 1433 mở trên mọi giao diện mạng.
 - **K3–K6 bị bỏ khỏi phạm vi** theo yêu cầu "dựng theo schema, không thêm bớt": không thêm cột `NgayCapNhat`/`ID_NguoiCapNhat`, không có bảng nhật ký truy cập riêng, không mã hóa CCCD/BHYT, không thêm `HanXuLy`.
@@ -413,6 +412,7 @@ Thứ tự ưu tiên theo báo cáo: M01 + M05 trước, sau đó M02/M03/M06/M0
 - [Kế hoạch triển khai 16 task](docs/superpowers/plans/2026-12-07-qlsk-demo.md) — từng bước, tiêu chí kiểm thử, Review Focus.
 - [Schema SQL Server](db/qlsk_schema_sqlserver.sql) — nguồn sự thật về bảng, view, thủ tục, trigger, RLS.
 - [Dữ liệu seed](db/migrations/0001_seed_demo.sql) — tài khoản, đơn vị, học viên, danh mục, đợt khám mẫu.
+- [Dữ liệu để thao tác](db/migrations/0003_seed_hoat_dong.sql) — yêu cầu, lịch, phiếu, lượt khám, đơn thuốc giả lập.
 - [Migration và runner](db/migrate.sh) — áp dụng schema, seed và login theo thứ tự.
 - [Báo cáo bài tập lớn (docx)](<docs/bao-cao/Bao_Cao_Bai_Tap_Lon_Quan_Ly_Suc_Khoe_Hoc_Vien.docx>) · [bản chi tiết (pdf)](docs/bao-cao/2_BanChitiet.pdf)
 - [Sơ đồ phân rã chức năng](docs/bao-cao/so_do_phan_ra_chuc_nang.jpg)
