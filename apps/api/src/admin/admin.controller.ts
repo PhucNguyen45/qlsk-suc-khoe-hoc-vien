@@ -3,6 +3,7 @@ import { AdminService } from './admin.service';
 import { CreateTaiKhoanDto, UpdateTaiKhoanDto } from './admin.dto';
 import { CurrentUser, IdParam, Roles } from '../common/decorators';
 import { PagingQuery } from '../common/paging';
+import { GhiNhatKy } from '../common/nhat-ky';
 import type { SessionUser } from '../db/session';
 
 @Controller()
@@ -22,12 +23,14 @@ export class AdminController {
   }
 
   @Roles('QUAN_TRI')
+  @GhiNhatKy('THEM', 'NGUOI_DUNG')
   @Post('tai-khoan')
   create(@CurrentUser() user: SessionUser, @Body() dto: CreateTaiKhoanDto) {
     return this.svc.createTaiKhoan(user, dto);
   }
 
   @Roles('QUAN_TRI')
+  @GhiNhatKy('SUA', 'NGUOI_DUNG')
   @Patch('tai-khoan/:id')
   update(@CurrentUser() user: SessionUser, @IdParam() id: number, @Body() dto: UpdateTaiKhoanDto) {
     return this.svc.updateTaiKhoan(user, id, dto);

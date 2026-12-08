@@ -17,6 +17,7 @@ interface CreateLuotKhamVals {
 /** Ghi một lượt khám. yeuCau: lượt khám xuất phát từ yêu cầu của tiểu đoàn. */
 export function CreateLuotKham(props: {
   yeuCau?: { ID_YC: number; ID_HV: number; HoTen: string; TrieuChung?: string };
+  nhan?: string;
 }) {
   const { yeuCau } = props;
   const mut = useApiAction<CreateLuotKhamVals>({
@@ -29,7 +30,7 @@ export function CreateLuotKham(props: {
   return (
     <FormModal<CreateLuotKhamVals>
       title="Ghi lượt khám"
-      buttonLabel="Ghi lượt khám"
+      buttonLabel={props.nhan ?? 'Ghi lượt khám'}
       buttonIcon={<PlusOutlined />}
       width={640}
       initialValues={{

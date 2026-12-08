@@ -3,8 +3,9 @@ import { formatDateTime } from '../../format';
 import { useList } from '../../hooks/useList';
 import type { DonThuoc } from '../../types/schema';
 
-export function DanhSachDon({ idLk }: { idLk: number }) {
-  const don = useList<DonThuoc>('don-thuoc', `/don-thuoc?idLk=${idLk}`);
+export function DanhSachDon({ nguon }: { nguon: { idLk: number } | { idBa: number } }) {
+  const dieuKien = 'idLk' in nguon ? `idLk=${nguon.idLk}` : `idBa=${nguon.idBa}`;
+  const don = useList<DonThuoc>('don-thuoc', `/don-thuoc?${dieuKien}`);
   if (don.isLoading) return <Skeleton active />;
   if (!don.data?.length) {
     return <Empty image={Empty.PRESENTED_IMAGE_SIMPLE} description="Chưa kê đơn" />;

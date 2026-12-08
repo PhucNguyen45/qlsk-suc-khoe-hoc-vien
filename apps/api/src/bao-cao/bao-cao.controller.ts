@@ -14,6 +14,12 @@ export class BaoCaoController {
     return this.svc.loaiSucKhoe(user, query);
   }
 
+  @Roles('CHU_NHIEM')
+  @Get('ca-dieu-tri')
+  caDieuTri(@CurrentUser() user: SessionUser) {
+    return this.svc.caDieuTri(user);
+  }
+
   @Get('nhom-benh')
   nhomBenh(@CurrentUser() user: SessionUser, @Query() query: NhomBenhQuery) {
     return this.svc.nhomBenh(user, query);

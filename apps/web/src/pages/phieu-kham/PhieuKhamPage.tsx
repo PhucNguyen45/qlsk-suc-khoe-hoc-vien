@@ -16,6 +16,7 @@ export function PhieuKhamPage() {
   const { user } = useAuth();
   const navigate = useNavigate();
   const bacSi = user?.vaiTro === 'BAC_SI';
+  const vanThu = user?.vaiTro === 'VAN_THU';
   const [trangThai, setTrangThai] = useState<string>(TAT_CA);
 
   const columns: ColumnsType<PhieuKhamRow> = [
@@ -28,18 +29,25 @@ export function PhieuKhamPage() {
     { title: 'Đợt khám', dataIndex: 'TenDot' },
     { title: 'Ngày khám', dataIndex: 'NgayKham', render: formatDate },
     { title: 'Loại sức khỏe', dataIndex: 'LoaiSucKhoe', render: (v) => (v ? `Loại ${v}` : '—') },
-    {
-      title: 'Trạng thái',
-      dataIndex: 'TrangThai',
-      render: (v) => <StatusTag map={TRANG_THAI_PHIEU} value={v} />,
-    },
+    // Văn thư chỉ nhận phiếu đã duyệt nên không cần cột trạng thái
+    ...(vanThu
+      ? []
+      : [
+          {
+            title: 'Trạng thái',
+            dataIndex: 'TrangThai',
+            render: (v: string) => <StatusTag map={TRANG_THAI_PHIEU} value={v} />,
+          },
+        ]),
     {
       title: 'Thao tác',
       render: (_, r) => (
         <Button type="link" onClick={() => navigate(`/phieu-kham/${r.ID_PK}`)}>
-          {bacSi && (r.TrangThai === 'DANG_KHAM' || r.TrangThai === 'TRA_LAI')
-            ? 'Nhập kết quả'
-            : 'Xem phiếu'}
+          {vanThu
+            ? 'In phiếu'
+            : bacSi && (r.TrangThai === 'DANG_KHAM' || r.TrangThai === 'TRA_LAI')
+              ? 'Nhập kết quả'
+              : 'Xem phiếu'}
         </Button>
       ),
     },
@@ -47,18 +55,24 @@ export function PhieuKhamPage() {
 
   return (
     <QueryTable<PhieuKhamRow>
-      title="Phiếu khám"
-      subtitle="Phiếu khám theo đợt: chỉ tiêu, điểm chuyên khoa, phân loại sức khỏe"
+      title={vanThu ? 'In phiếu khám' : 'Phiếu khám'}
+      subtitle={
+        vanThu
+          ? 'Phiếu khám đã được chủ nhiệm duyệt'
+          : 'Phiếu khám theo đợt: chỉ tiêu, điểm chuyên khoa, phân loại sức khỏe'
+      }
       queryKey="phieu-kham"
       path="/phieu-kham"
       paged
       params={{ trangThai }}
       filters={
-        <Segmented
-          value={trangThai}
-          onChange={setTrangThai}
-          options={[{ value: TAT_CA, label: 'Tất cả' }, ...toOptions(TRANG_THAI_PHIEU)]}
-        />
+        vanThu ? undefined : (
+          <Segmented
+            value={trangThai}
+            onChange={setTrangThai}
+            options={[{ value: TAT_CA, label: 'Tất cả' }, ...toOptions(TRANG_THAI_PHIEU)]}
+          />
+        )
       }
       columns={columns}
       rowKey="ID_PK"

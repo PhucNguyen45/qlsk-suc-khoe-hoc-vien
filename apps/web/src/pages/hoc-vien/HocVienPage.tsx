@@ -42,6 +42,7 @@ export function HocVienPage() {
         subtitle="Bấm vào tên để xem hồ sơ"
         queryKey="hoc-vien"
         path="/hoc-vien"
+        countPath="/hoc-vien/dem"
         paged
         searchPlaceholder="Tìm theo họ tên"
         emptyText="Không tìm thấy học viên"

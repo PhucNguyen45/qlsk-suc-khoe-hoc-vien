@@ -16,7 +16,7 @@ const THEO_VAI_TRO: Record<Role, () => React.ReactNode> = {
   QUAN_Y_TD: QuanYTongQuan,
 };
 
-/** Trang đầu tiên: việc cần làm hôm nay của đúng vai trò đang đăng nhập. */
+/** Trang đầu tiên: tình hình công việc của vai trò đang đăng nhập, chỉ để xem. */
 export function TongQuanPage() {
   const { user } = useAuth();
   if (!user) return null;

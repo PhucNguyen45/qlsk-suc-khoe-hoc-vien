@@ -17,6 +17,7 @@ import { Trim } from '../common/transforms';
 export class DonThuocQuery {
   @IsOptional() @Type(() => Number) @IsInt() idLk?: number;
   @IsOptional() @Type(() => Number) @IsInt() idHv?: number;
+  @IsOptional() @Type(() => Number) @IsInt() idBa?: number;
 }
 
 export class ThuocItemDto {

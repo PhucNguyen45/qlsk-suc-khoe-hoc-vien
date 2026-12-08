@@ -2,6 +2,7 @@ import { Body, Controller, Get, Post, Query } from '@nestjs/common';
 import { LuotKhamService } from './luot-kham.service';
 import { CreateLuotKhamDto, LuotKhamQuery } from './luot-kham.dto';
 import { CurrentUser, Roles } from '../common/decorators';
+import { GhiNhatKy } from '../common/nhat-ky';
 import type { SessionUser } from '../db/session';
 
 @Roles('BAC_SI')
@@ -14,6 +15,7 @@ export class LuotKhamController {
     return this.svc.list(user, query);
   }
 
+  @GhiNhatKy('THEM', 'LUOT_KHAM')
   @Post()
   create(@CurrentUser() user: SessionUser, @Body() dto: CreateLuotKhamDto) {
     return this.svc.create(user, dto);

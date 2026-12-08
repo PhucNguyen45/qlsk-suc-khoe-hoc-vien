@@ -1,19 +1,23 @@
 import type { ReactNode } from 'react';
 import {
+  AlertOutlined,
   AuditOutlined,
+  ProfileOutlined,
+  SendOutlined,
   BarChartOutlined,
   CalendarOutlined,
   DashboardOutlined,
   FileDoneOutlined,
   HistoryOutlined,
-  InboxOutlined,
   MedicineBoxOutlined,
+  PrinterOutlined,
   SolutionOutlined,
   TeamOutlined,
   UserOutlined,
 } from '@ant-design/icons';
 import { DotKhamPage } from './pages/dot-kham/DotKhamPage';
 import { LichPage } from './pages/LichPage';
+import { KhamBenhPage } from './pages/kham-benh/KhamBenhPage';
 import { HocVienPage } from './pages/hoc-vien/HocVienPage';
 import { YeuCauPage } from './pages/yeu-cau/YeuCauPage';
 import { DuyetPage } from './pages/DuyetPage';
@@ -23,6 +27,9 @@ import { PhieuKhamPage } from './pages/phieu-kham/PhieuKhamPage';
 import { BaoCaoPage } from './pages/BaoCaoPage';
 import { TaiKhoanPage } from './pages/tai-khoan/TaiKhoanPage';
 import { NhatKyPage } from './pages/NhatKyPage';
+import { BenhAnPage } from './pages/benh-an/BenhAnPage';
+import { CanhBaoPage } from './pages/CanhBaoPage';
+import { ChuyenTuyenPage } from './pages/chuyen-tuyen/ChuyenTuyenPage';
 import { TongQuanPage } from './pages/tong-quan/TongQuanPage';
 import { HOME } from './roles';
 import type { Role } from './types/schema';
@@ -33,6 +40,8 @@ export interface AppRoute {
   icon: ReactNode;
   roles: Role[];
   element: ReactNode;
+  /** Tên và biểu tượng riêng trên menu cho một số vai trò. */
+  rieng?: Partial<Record<Role, { label: string; icon?: ReactNode }>>;
   /** Có route nhưng không hiện trên menu. */
   hidden?: boolean;
 }
@@ -46,6 +55,13 @@ export const ROUTES: AppRoute[] = [
     icon: <DashboardOutlined />,
     roles: ['VAN_THU', 'BAC_SI', 'CHU_NHIEM', 'QUAN_TRI', 'QUAN_Y_TD'],
     element: <TongQuanPage />,
+  },
+  {
+    path: '/kham-benh',
+    label: 'Khám bệnh',
+    icon: <MedicineBoxOutlined />,
+    roles: ['BAC_SI'],
+    element: <KhamBenhPage />,
   },
   {
     path: '/dot-kham',
@@ -69,18 +85,26 @@ export const ROUTES: AppRoute[] = [
     element: <YeuCauPage title="Yêu cầu khám của tiểu đoàn" />,
   },
   {
-    path: '/hang-doi',
-    label: 'Hàng đợi',
-    icon: <InboxOutlined />,
-    roles: ['BAC_SI'],
-    element: <YeuCauPage title="Hàng đợi yêu cầu khám" />,
-  },
-  {
     path: '/luot-kham',
     label: 'Lượt khám',
     icon: <MedicineBoxOutlined />,
     roles: ['BAC_SI'],
     element: <LuotKhamPage />,
+    rieng: { BAC_SI: { label: 'Sổ khám', icon: <SolutionOutlined /> } },
+  },
+  {
+    path: '/benh-an',
+    label: 'Bệnh án',
+    icon: <ProfileOutlined />,
+    roles: ['BAC_SI', 'CHU_NHIEM'],
+    element: <BenhAnPage />,
+  },
+  {
+    path: '/chuyen-tuyen',
+    label: 'Chuyển tuyến',
+    icon: <SendOutlined />,
+    roles: ['BAC_SI', 'CHU_NHIEM', 'VAN_THU'],
+    element: <ChuyenTuyenPage />,
   },
   {
     path: '/duyet',
@@ -93,16 +117,27 @@ export const ROUTES: AppRoute[] = [
     path: '/phieu-kham',
     label: 'Phiếu khám',
     icon: <FileDoneOutlined />,
-    roles: ['BAC_SI', 'CHU_NHIEM'],
+    roles: ['BAC_SI', 'CHU_NHIEM', 'VAN_THU'],
     element: <PhieuKhamPage />,
+    rieng: {
+      BAC_SI: { label: 'Khám định kỳ' },
+      VAN_THU: { label: 'In phiếu khám', icon: <PrinterOutlined /> },
+    },
   },
   {
     path: '/phieu-kham/:id',
     label: 'Chi tiết phiếu khám',
     icon: null,
     hidden: true,
-    roles: ['BAC_SI', 'CHU_NHIEM'],
+    roles: ['BAC_SI', 'CHU_NHIEM', 'VAN_THU'],
     element: <PhieuChiTietPage />,
+  },
+  {
+    path: '/canh-bao',
+    label: 'Cảnh báo',
+    icon: <AlertOutlined />,
+    roles: ['CHU_NHIEM', 'BAC_SI'],
+    element: <CanhBaoPage />,
   },
   {
     path: '/hoc-vien',

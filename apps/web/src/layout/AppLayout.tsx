@@ -16,7 +16,11 @@ export function AppLayout() {
   const [collapsed, setCollapsed] = useState(false);
 
   const items = ROUTES.filter((r) => user && !r.hidden && r.roles.includes(user.vaiTro)).map(
-    (r) => ({ key: r.path, icon: r.icon, label: r.label }),
+    (r) => ({
+      key: r.path,
+      icon: r.rieng?.[user!.vaiTro]?.icon ?? r.icon,
+      label: r.rieng?.[user!.vaiTro]?.label ?? r.label,
+    }),
   );
 
   return (

@@ -4,6 +4,7 @@ import { StatusTag } from '../../components/StatusTag';
 import { formatDate } from '../../format';
 import { LOAI_DOT, TRANG_THAI_DOT, locCot } from '../../labels';
 import type { DotKham } from '../../types/schema';
+import { coTheGuiLich } from './coTheGuiLich';
 import { CreateDotKham } from './CreateDotKham';
 import { GuiLich } from './GuiLich';
 
@@ -25,7 +26,11 @@ const columns: ColumnsType<DotKham> = [
     render: (v) => <StatusTag map={TRANG_THAI_DOT} value={v} />,
     ...locCot<DotKham>(TRANG_THAI_DOT, 'TrangThai'),
   },
-  { title: 'Thao tác', render: (_, r) => <GuiLich idDk={r.ID_DK} tenDot={r.TenDot} /> },
+  {
+    title: 'Thao tác',
+    render: (_, r) =>
+      coTheGuiLich(r.TrangThai) ? <GuiLich idDk={r.ID_DK} tenDot={r.TenDot} /> : '—',
+  },
 ];
 
 export function DotKhamPage() {

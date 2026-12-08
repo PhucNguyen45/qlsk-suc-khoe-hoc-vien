@@ -112,3 +112,128 @@ button.logo:focus-visible .logo-expand {
     transition: none;
   }
 }
+
+/* Biểu đồ vành khuyên */
+.donut {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: 24px;
+}
+.donut-tong {
+  font-size: 30px;
+  font-weight: 700;
+  fill: #1f1f1f;
+}
+.donut-donvi {
+  font-size: 12px;
+  fill: #8c8c8c;
+}
+.donut-chu-giai {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  min-width: 180px;
+  flex: 1;
+}
+.donut-chu-giai li {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 4px 0;
+}
+.donut-chu-giai i {
+  width: 10px;
+  height: 10px;
+  border-radius: 3px;
+}
+.donut-chu-giai span {
+  flex: 1;
+}
+
+/* Danh sách ca khám của bác sĩ */
+.ds-ca-kham {
+  max-height: calc(100vh - 260px);
+  overflow: auto;
+}
+.ca-kham {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  width: 100%;
+  padding: 10px 12px;
+  text-align: left;
+  background: #fff;
+  border: 1px solid #eef0f3;
+  border-radius: 10px;
+  cursor: pointer;
+  font: inherit;
+}
+.ca-kham:hover {
+  border-color: #5eead4;
+}
+.ca-kham.dang-chon {
+  border-color: #0f766e;
+  background: #f0fdfa;
+}
+
+/* Biểu mẫu in */
+.to-in {
+  color: #000;
+  font-family: 'Times New Roman', serif;
+  font-size: 15px;
+  line-height: 1.6;
+}
+.to-in h2 {
+  text-align: center;
+  font-size: 18px;
+  margin: 12px 0;
+}
+.to-in table {
+  width: 100%;
+  border-collapse: collapse;
+  margin: 4px 0 8px;
+}
+.to-in th,
+.to-in td {
+  border: 1px solid #000;
+  padding: 2px 8px;
+  text-align: left;
+}
+.to-in .ky {
+  display: flex;
+  justify-content: space-around;
+  text-align: center;
+  margin-top: 20px;
+  min-height: 90px;
+}
+@media print {
+  /* Chỉ áp dụng khi đang mở một biểu mẫu; in trang khác vẫn bình thường */
+  body:has(.to-in) * {
+    visibility: hidden;
+  }
+  body:has(.to-in) .to-in,
+  body:has(.to-in) .to-in * {
+    visibility: visible;
+  }
+  /* Hộp thoại là phần tử cố định: bỏ định vị và cuộn để không bị cắt trang */
+  .ant-modal-wrap,
+  .ant-modal,
+  .ant-modal-container {
+    position: static !important;
+    overflow: visible !important;
+    transform: none !important;
+    box-shadow: none !important;
+    width: auto !important;
+  }
+  .to-in {
+    position: absolute;
+    top: 0;
+    left: 0;
+    width: 100%;
+  }
+  body:has(.to-in) #root {
+    display: none;
+  }
+}

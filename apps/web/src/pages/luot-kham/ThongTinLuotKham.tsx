@@ -2,6 +2,8 @@ import { Descriptions, Flex, Typography } from 'antd';
 import { formatDateTime } from '../../format';
 import { LOAI_KHAM } from '../../labels';
 import type { LuotKham } from '../../types/schema';
+import { CreateBenhAn } from '../benh-an/CreateBenhAn';
+import { CreateGiay } from '../chuyen-tuyen/CreateGiay';
 import { DanhSachDon } from './DanhSachDon';
 import { KeDon } from './KeDon';
 
@@ -21,9 +23,13 @@ export function ThongTinLuotKham({ luotKham }: { luotKham: LuotKham }) {
         <Typography.Title level={5} style={{ margin: 0 }}>
           Đơn thuốc
         </Typography.Title>
-        <KeDon luotKham={luotKham} />
+        <KeDon hocVien={luotKham} nguon={{ idLk: luotKham.ID_LK }} />
       </Flex>
-      <DanhSachDon idLk={luotKham.ID_LK} />
+      <DanhSachDon nguon={{ idLk: luotKham.ID_LK }} />
+      <Flex gap={8} wrap>
+        <CreateBenhAn luotKham={luotKham} />
+        <CreateGiay nguon={{ idHv: luotKham.ID_HV, idLk: luotKham.ID_LK, ten: luotKham.HoTen }} />
+      </Flex>
     </Flex>
   );
 }

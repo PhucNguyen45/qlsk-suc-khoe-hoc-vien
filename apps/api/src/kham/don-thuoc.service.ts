@@ -32,19 +32,23 @@ export class DonThuocService {
 
   /** Đơn thuốc kèm các dòng thuốc, mới nhất trước. */
   list(user: SessionUser, query: DonThuocQuery) {
-    if (query.idLk === undefined && query.idHv === undefined) {
-      throw new BadRequestException('Cần chọn lượt khám (idLk) hoặc học viên (idHv)');
+    if (query.idLk === undefined && query.idHv === undefined && query.idBa === undefined) {
+      throw new BadRequestException(
+        'Cần chọn lượt khám (idLk), bệnh án (idBa) hoặc học viên (idHv)',
+      );
     }
     return withSession(this.pool, user, async (tx) => {
       const r = await new sql.Request(tx)
         .input('lk', sql.Int, query.idLk ?? null)
-        .input('hv', sql.Int, query.idHv ?? null).query<DongDonThuoc>(`
+        .input('hv', sql.Int, query.idHv ?? null)
+        .input('ba', sql.Int, query.idBa ?? null).query<DongDonThuoc>(`
           SELECT t.ID_DT, t.ID_HV, t.ID_LK, t.NgayKe, t.GhiChu, bs.HoTen AS TenBacSi,
                  c.STT, c.TenThuoc, c.HamLuong, c.LieuDung, c.DuongDung, c.SoNgayDung
           FROM dbo.DON_THUOC AS t
           LEFT JOIN dbo.NGUOI_DUNG AS bs ON bs.ID_ND = t.ID_BS
           LEFT JOIN dbo.CHI_TIET_DON_THUOC AS c ON c.ID_DT = t.ID_DT
           WHERE (@lk IS NULL OR t.ID_LK = @lk) AND (@hv IS NULL OR t.ID_HV = @hv)
+            AND (@ba IS NULL OR t.ID_BA = @ba)
           ORDER BY t.NgayKe DESC, t.ID_DT DESC, c.STT`);
 
       // Gộp các dòng của cùng một đơn

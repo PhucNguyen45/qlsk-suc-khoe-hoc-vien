@@ -1,6 +1,7 @@
 import {
   BadRequestException,
   ConflictException,
+  ForbiddenException,
   Inject,
   Injectable,
   NotFoundException,
@@ -17,6 +18,7 @@ import type {
   PhieuKhamQuery,
   SuaPhieuDaDuyetDto,
   TheLucDto,
+  TraLaiPhieuDto,
 } from './phieu-kham.dto';
 
 // PHIEU_KHAM.TrangThai
@@ -29,7 +31,11 @@ export class PhieuKhamService {
   list(user: SessionUser, query: PhieuKhamQuery) {
     return withSession(this.pool, user, async (tx) => {
       const r = await new sql.Request(tx)
-        .input('tt', sql.VarChar(15), query.trangThai ?? null)
+        .input(
+          'tt',
+          sql.VarChar(15),
+          user.vaiTro === 'VAN_THU' ? 'DA_DUYET' : (query.trangThai ?? null),
+        )
         .input('off', sql.Int, offsetOf(query))
         .input('size', sql.Int, query.size).query(`
           SELECT p.ID_PK, p.ID_HV, h.HoTen, p.ID_DK, d.TenDot, p.NgayKham, p.LoaiSucKhoe, p.TrangThai
@@ -49,14 +55,25 @@ export class PhieuKhamService {
       const phieu = await new sql.Request(tx).input('id', sql.Int, idPk).query(`
         SELECT p.ID_PK, p.ID_HV, h.HoTen, h.DiUng, p.ID_DK, d.TenDot, p.NgayKham, p.ChieuCao, p.CanNang,
                p.LoaiSucKhoe, p.KetLuan, p.TrangThai, p.NgayDuyet,
-               bs.HoTen AS TenBacSi, cn.HoTen AS TenNguoiDuyet
+               bs.HoTen AS TenBacSi, cn.HoTen AS TenNguoiDuyet,
+               h.NgaySinh, h.GioiTinh, h.CapBac, dv.TenDV AS TenDonVi,
+               CASE WHEN p.TrangThai = 'TRA_LAI' THEN
+                 (SELECT TOP 1 n.LyDo FROM dbo.NHAT_KY AS n
+                  WHERE n.BangDuLieu = N'PHIEU_KHAM' AND n.HanhDong = N'TRA_LAI_PHIEU'
+                    AND n.KhoaDuLieu = CAST(p.ID_PK AS NVARCHAR(50))
+                  ORDER BY n.ID_NK DESC) END AS LyDoTraLai
         FROM dbo.PHIEU_KHAM AS p
         JOIN dbo.HOC_VIEN AS h ON h.ID_HV = p.ID_HV
         JOIN dbo.DOT_KHAM AS d ON d.ID_DK = p.ID_DK
+        JOIN dbo.DON_VI AS dv ON dv.ID_DV = h.ID_DV
         LEFT JOIN dbo.NGUOI_DUNG AS bs ON bs.ID_ND = p.ID_BS_KetLuan
         LEFT JOIN dbo.NGUOI_DUNG AS cn ON cn.ID_ND = p.ID_CN_Duyet
         WHERE p.ID_PK = @id`);
       if (phieu.recordset.length === 0) throw new NotFoundException('Không tìm thấy phiếu');
+      // Văn thư chỉ mở phiếu để in, nên chỉ phiếu đã duyệt
+      if (user.vaiTro === 'VAN_THU' && phieu.recordset[0].TrangThai !== 'DA_DUYET') {
+        throw new ForbiddenException('Văn thư chỉ xem được phiếu đã duyệt');
+      }
 
       const chiTieu = await new sql.Request(tx).input('id', sql.Int, idPk).query(`
         SELECT m.MaCT, m.TenCT, m.DonViTinh, k.GiaTri
@@ -190,6 +207,23 @@ export class PhieuKhamService {
         .input('KetLuan', sql.NVarChar(500), dto.ketLuan ?? null)
         .execute('dbo.usp_DuyetPhieuKham');
       return { idPk, trangThai: 'DA_DUYET' };
+    });
+  }
+
+  /** Trả phiếu về bác sĩ. PHIEU_KHAM không có cột lý do nên lý do nằm trong NHAT_KY. */
+  traLai(user: SessionUser, idPk: number, dto: TraLaiPhieuDto) {
+    return withSession(this.pool, user, async (tx) => {
+      if ((await this.khoaPhieu(tx, idPk)) !== 'CHO_DUYET') {
+        throw new ConflictException('Phiếu không ở trạng thái chờ duyệt');
+      }
+      await new sql.Request(tx)
+        .input('id', sql.Int, idPk)
+        .input('nd', sql.Int, user.idNd)
+        .input('ly', sql.NVarChar(500), dto.lyDo).query(`
+          UPDATE dbo.PHIEU_KHAM SET TrangThai = 'TRA_LAI' WHERE ID_PK = @id;
+          INSERT INTO dbo.NHAT_KY (ID_ND, HanhDong, BangDuLieu, KhoaDuLieu, LyDo)
+          VALUES (@nd, N'TRA_LAI_PHIEU', N'PHIEU_KHAM', CAST(@id AS NVARCHAR(50)), @ly);`);
+      return { idPk, trangThai: 'TRA_LAI' };
     });
   }
 

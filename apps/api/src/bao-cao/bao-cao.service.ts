@@ -18,6 +18,21 @@ export class BaoCaoService {
     });
   }
 
+  /** Ca đang điều trị theo đơn vị và nhóm bệnh; không trả chẩn đoán. */
+  caDieuTri(user: SessionUser) {
+    return withSession(this.pool, user, async (tx) => {
+      const r = await new sql.Request(tx).query(`
+        SELECT b.ID_BA, h.ID_HV, h.HoTen, h.ID_TD, td.TenDV AS TenTieuDoan, b.NhomBenhChinh,
+               b.NgayVaoVien, DATEDIFF(day, b.NgayVaoVien, SYSDATETIME()) AS SoNgay
+        FROM dbo.BENH_AN AS b
+        JOIN dbo.HOC_VIEN AS h ON h.ID_HV = b.ID_HV
+        JOIN dbo.DON_VI AS td ON td.ID_DV = h.ID_TD
+        WHERE b.TrangThai = 'DANG_DIEU_TRI'
+        ORDER BY td.TenDV, b.NhomBenhChinh, b.NgayVaoVien`);
+      return r.recordset;
+    });
+  }
+
   nhomBenh(user: SessionUser, { nam, thang }: NhomBenhQuery) {
     return withSession(this.pool, user, async (tx) => {
       const r = await new sql.Request(tx)

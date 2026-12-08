@@ -16,7 +16,7 @@ const MAU_MOC: Record<string, string> = {
   DA_HUY: 'gray',
 };
 
-function KetQua({ idYc }: { idYc: number }) {
+export function KetQua({ idYc }: { idYc: number }) {
   const q = useQuery({
     queryKey: ['yeu-cau', idYc, 'ket-qua'],
     queryFn: () => api<VTdKetQuaTomTat>(`/yeu-cau/${idYc}/ket-qua`),

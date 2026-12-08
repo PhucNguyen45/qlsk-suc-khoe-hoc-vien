@@ -1,5 +1,7 @@
 import { Module } from '@nestjs/common';
-import { APP_FILTER } from '@nestjs/core';
+import { APP_FILTER, APP_INTERCEPTOR } from '@nestjs/core';
+import { NhatKyInterceptor } from './common/nhat-ky';
+import { DieuTriModule } from './dieu-tri/dieu-tri.module';
 import { DbModule } from './db/db.module';
 import { SqlErrorFilter } from './db/sql-error.filter';
 import { AuthModule } from './auth/auth.module';
@@ -20,7 +22,11 @@ import { AdminModule } from './admin/admin.module';
     KhamModule,
     BaoCaoModule,
     AdminModule,
+    DieuTriModule,
   ],
-  providers: [{ provide: APP_FILTER, useClass: SqlErrorFilter }],
+  providers: [
+    { provide: APP_FILTER, useClass: SqlErrorFilter },
+    { provide: APP_INTERCEPTOR, useClass: NhatKyInterceptor },
+  ],
 })
 export class AppModule {}

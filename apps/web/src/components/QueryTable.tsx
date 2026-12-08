@@ -22,6 +22,8 @@ export function QueryTable<T extends object>(props: {
   rowKey: (keyof T & string) | ((row: T) => string);
   toolbar?: ReactNode;
   paged?: boolean;
+  /** Endpoint trả { tong } (nhận cùng ?q=): có thì hiện "Trang x/n". Chỉ dùng cùng paged. */
+  countPath?: string;
   /** Có ô tìm kiếm: gửi ?q= lên máy chủ. Chỉ dùng cùng paged. */
   searchPlaceholder?: string;
   /** Bộ lọc đặt trên bảng; giá trị gửi lên máy chủ qua params. */
@@ -53,6 +55,15 @@ export function QueryTable<T extends object>(props: {
   });
   const rows = q.data ?? [];
 
+  const urlDem = filterKey ? `${props.countPath}?${filterKey}` : props.countPath;
+  const dem = useQuery({
+    queryKey: [props.queryKey, urlDem],
+    queryFn: () => api<{ tong: number }>(urlDem!),
+    enabled: !!props.countPath,
+    placeholderData: keepPreviousData,
+  });
+  const soTrang = dem.data && Math.max(1, Math.ceil(dem.data.tong / PAGE_SIZE));
+
   return (
     <>
       <PageHeader title={props.title} subtitle={props.subtitle} extra={props.toolbar} />
@@ -73,7 +84,10 @@ export function QueryTable<T extends object>(props: {
             <Button
               aria-label="Tải lại"
               icon={<ReloadOutlined spin={q.isFetching} />}
-              onClick={() => q.refetch()}
+              onClick={() => {
+                q.refetch();
+                if (props.countPath) dem.refetch();
+              }}
             />
           </Tooltip>
         </Flex>
@@ -101,9 +115,14 @@ export function QueryTable<T extends object>(props: {
             <Button disabled={page === 1} onClick={() => setPage(page - 1)}>
               Trang trước
             </Button>
-            <Typography.Text>Trang {page}</Typography.Text>
+            <Typography.Text>
+              Trang {page}
+              {soTrang ? `/${soTrang}` : ''}
+            </Typography.Text>
             <Button
-              disabled={q.isPlaceholderData || rows.length < PAGE_SIZE}
+              disabled={
+                q.isPlaceholderData || (soTrang ? page >= soTrang : rows.length < PAGE_SIZE)
+              }
               onClick={() => setPage(page + 1)}
             >
               Trang sau

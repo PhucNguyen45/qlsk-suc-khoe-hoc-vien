@@ -4,7 +4,7 @@ import { useNavigate } from 'react-router-dom';
 import { StatCard } from '../../components/StatCard';
 import { useList } from '../../hooks/useList';
 import type { BaoCaoLoaiSucKhoe, BaoCaoNhomBenh, PhieuKham } from '../../types/schema';
-import { BieuDoSucKhoe } from './BieuDoSucKhoe';
+import { BieuDoChuNhiem } from './BieuDoCongViec';
 
 export function ChuNhiemTongQuan() {
   const navigate = useNavigate();
@@ -39,7 +39,7 @@ export function ChuNhiemTongQuan() {
           onClick={() => navigate('/bao-cao')}
         />
       </Col>
-      <BieuDoSucKhoe />
+      <BieuDoChuNhiem />
     </Row>
   );
 }

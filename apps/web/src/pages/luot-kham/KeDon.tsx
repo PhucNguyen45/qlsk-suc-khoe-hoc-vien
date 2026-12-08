@@ -2,7 +2,6 @@ import { Alert, Button, Col, Form, Input, InputNumber, Row } from 'antd';
 import { DeleteOutlined, MedicineBoxOutlined, PlusOutlined } from '@ant-design/icons';
 import { FormModal } from '../../components/FormModal';
 import { useApiAction } from '../../api/mutate';
-import type { LuotKham } from '../../types/schema';
 
 interface DongThuoc {
   tenThuoc: string;
@@ -18,14 +17,18 @@ interface KeDonVals {
 
 const DONG_MOI = { tenThuoc: '', duongDung: 'Uống', soNgayDung: 3 };
 
-/** Kê đơn thuốc ngoại trú cho một lượt khám. */
-export function KeDon({ luotKham }: { luotKham: LuotKham }) {
+/** Kê đơn ngoại trú (theo lượt khám) hoặc nội trú (theo bệnh án). */
+export function KeDon(props: {
+  hocVien: { ID_HV: number; HoTen: string; DiUng: string | null };
+  nguon: { idLk: number } | { idBa: number };
+}) {
+  const { hocVien } = props;
   const mut = useApiAction<KeDonVals>({
     method: 'POST',
     path: () => '/don-thuoc',
     body: (v) => ({
-      idHv: luotKham.ID_HV,
-      idLk: luotKham.ID_LK,
+      idHv: hocVien.ID_HV,
+      ...props.nguon,
       ghiChu: v.ghiChu,
       // Ô để trống không gửi lên; số thứ tự theo vị trí dòng
       thuoc: v.thuoc.map((t, i) => ({
@@ -42,18 +45,18 @@ export function KeDon({ luotKham }: { luotKham: LuotKham }) {
   });
   return (
     <FormModal<KeDonVals>
-      title={`Kê đơn cho ${luotKham.HoTen}`}
+      title={`Kê đơn cho ${hocVien.HoTen}`}
       buttonLabel="Kê đơn"
       buttonIcon={<MedicineBoxOutlined />}
       width={860}
       initialValues={{ thuoc: [DONG_MOI] }}
       onSubmit={(v) => mut.mutateAsync(v)}
     >
-      {luotKham.DiUng && luotKham.DiUng !== 'Không' && (
+      {hocVien.DiUng && hocVien.DiUng !== 'Không' && (
         <Alert
           type="error"
           showIcon
-          title={`Học viên dị ứng: ${luotKham.DiUng}`}
+          title={`Học viên dị ứng: ${hocVien.DiUng}`}
           style={{ marginBottom: 16 }}
         />
       )}

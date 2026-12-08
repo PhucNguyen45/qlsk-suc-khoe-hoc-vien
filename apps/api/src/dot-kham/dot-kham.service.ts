@@ -1,4 +1,10 @@
-import { BadRequestException, Inject, Injectable, NotFoundException } from '@nestjs/common';
+import {
+  BadRequestException,
+  ConflictException,
+  Inject,
+  Injectable,
+  NotFoundException,
+} from '@nestjs/common';
 import sql from 'mssql';
 import { DB_POOL } from '../db/db.module';
 import { withSession, type SessionUser } from '../db/session';
@@ -41,8 +47,13 @@ export class DotKhamService {
     return withSession(this.pool, user, async (tx) => {
       const dot = await new sql.Request(tx)
         .input('id', sql.Int, idDk)
-        .query<{ TrangThai: string }>(`SELECT TrangThai FROM dbo.DOT_KHAM WHERE ID_DK = @id`);
+        .query<{ TrangThai: string }>(
+          `SELECT TrangThai FROM dbo.DOT_KHAM WITH (UPDLOCK, HOLDLOCK) WHERE ID_DK = @id`,
+        );
       if (dot.recordset.length === 0) throw new NotFoundException('Không tìm thấy đợt khám');
+      if (dot.recordset[0].TrangThai !== 'NHAP') {
+        throw new ConflictException('Chỉ gửi lịch được cho đợt còn ở trạng thái nháp');
+      }
 
       for (const item of dto.lich) {
         await new sql.Request(tx)

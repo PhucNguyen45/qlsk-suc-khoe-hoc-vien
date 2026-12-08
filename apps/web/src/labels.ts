@@ -3,6 +3,8 @@ import type {
   GioiTinh,
   LoaiDot,
   LoaiKham,
+  TrangThaiBenhAn,
+  TrangThaiGiay,
   MucDo,
   TrangThaiDot,
   TrangThaiNguoiDung,
@@ -76,6 +78,15 @@ export const HANH_DONG: Record<string, Label> = {
   XAC_NHAN_LICH: { text: 'Xác nhận lịch khám' },
   DUYET_PHIEU: { text: 'Duyệt phiếu khám' },
   SUA_PHIEU_DA_DUYET: { text: 'Sửa phiếu đã duyệt', color: 'orange' },
+  // Do backend ghi
+  XEM: { text: 'Xem' },
+  THEM: { text: 'Thêm', color: 'blue' },
+  SUA: { text: 'Sửa', color: 'gold' },
+  GUI_DUYET: { text: 'Gửi duyệt' },
+  DUYET: { text: 'Duyệt', color: 'green' },
+  HUY: { text: 'Hủy' },
+  KET_THUC: { text: 'Kết thúc điều trị', color: 'green' },
+  TRA_LAI_PHIEU: { text: 'Trả lại phiếu', color: 'red' },
 };
 
 export const toOptions = (map: Record<string, Label>) =>
@@ -86,3 +97,17 @@ export const locCot = <T>(map: Record<string, Label>, field: keyof T) => ({
   filters: Object.entries(map).map(([value, { text }]) => ({ value, text })),
   onFilter: (value: unknown, row: T) => row[field] === value,
 });
+
+export const TRANG_THAI_BENH_AN: Record<TrangThaiBenhAn, Label> = {
+  DANG_DIEU_TRI: { text: 'Đang điều trị', color: 'gold' },
+  DA_RA_VIEN: { text: 'Đã ra viện', color: 'green' },
+  DA_CHUYEN_TUYEN: { text: 'Đã chuyển tuyến', color: 'purple' },
+};
+
+export const TRANG_THAI_GIAY: Record<TrangThaiGiay, Label> = {
+  CHO_DUYET: { text: 'Chờ duyệt', color: 'orange' },
+  DA_DUYET: { text: 'Đã duyệt', color: 'blue' },
+  DA_CHUYEN: { text: 'Đã chuyển đi', color: 'purple' },
+  HOAN_THANH: { text: 'Có kết quả', color: 'green' },
+  HUY: { text: 'Đã hủy' },
+};

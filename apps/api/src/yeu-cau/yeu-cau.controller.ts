@@ -3,6 +3,7 @@ import { YeuCauService } from './yeu-cau.service';
 import { CreateYeuCauDto, KetQuaTomTatDto, TrangThaiYeuCauDto } from './yeu-cau.dto';
 import { CurrentUser, IdParam, Roles } from '../common/decorators';
 import { PagingQuery } from '../common/paging';
+import { GhiNhatKy } from '../common/nhat-ky';
 import type { SessionUser } from '../db/session';
 
 @Controller('yeu-cau')
@@ -26,6 +27,7 @@ export class YeuCauController {
   }
 
   @Roles('QUAN_Y_TD', 'BAC_SI')
+  @GhiNhatKy('XEM', 'YEU_CAU_KHAM')
   @Get(':id')
   detail(@CurrentUser() user: SessionUser, @IdParam() id: number) {
     return this.svc.detail(user, id);

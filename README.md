@@ -10,7 +10,7 @@ Hệ thống thông tin quản lý hồ sơ sức khỏe học viên tại Bện
 ![SQL Server](https://img.shields.io/badge/SQL_Server-2022-CC2927?logo=microsoftsqlserver&logoColor=white)
 ![Trạng thái](https://img.shields.io/badge/status-in%20progress-yellow)
 
-> **Trạng thái hiện tại:** CSDL, Docker Compose, API và giao diện web chạy được luồng chính: lịch khám, yêu cầu khám, khám và kê đơn, phiếu khám và duyệt. Chi tiết ở mục [Trạng thái dự án](#trạng-thái-dự-án).
+> **Trạng thái hiện tại:** CSDL, Docker Compose, API và giao diện web chạy được cả 16 mô đun: đợt khám, phiếu khám, yêu cầu khám, bệnh án, đơn thuốc, chuyển tuyến, báo cáo, tài khoản và nhật ký. Chi tiết ở mục [Trạng thái dự án](#trạng-thái-dự-án).
 
 ## Mục lục
 
@@ -55,11 +55,11 @@ Dự án nghiên cứu, phân tích và thiết kế một hệ thống thông t
 | Thiết kế hệ thống | ✅ | [`docs/superpowers/specs/2026-12-07-qlsk-demo-design.md`](docs/superpowers/specs/2026-12-07-qlsk-demo-design.md) |
 | Kế hoạch triển khai | ✅ | 16 task, có tiêu chí kiểm thử từng task |
 | CSDL SQL Server | ✅ | 21 bảng, 6 view, 5 thủ tục, 2 trigger, RLS, 5 role; schema trong `db/qlsk_schema_sqlserver.sql` không chỉnh sửa |
-| Migration và seed | ✅ | `0001_seed_demo.sql` (đơn vị, tài khoản, học viên, danh mục), `0002_login_app.sql` (login `qlsk_app`), `0003_seed_hoat_dong.sql` (dữ liệu để thao tác) |
+| Migration và seed | ✅ | `0001_seed_demo.sql`, `0002_login_app.sql`, `0003_seed_hoat_dong.sql`, `0004_quyen_ghi_nhat_ky.sql` (quyền ghi `NHAT_KY`) |
 | Docker Compose | ✅ | Service `mssql` và `mssql-init` (chạy migration); không cần shell trên máy Windows |
-| API NestJS (`apps/api`) | ✅ | Auth, phạm vi tiểu đoàn, các nhóm endpoint của Task 6–12, có test e2e |
-| Web React (`apps/web`) | ✅ | Tổng quan theo vai trò, biểu đồ, danh sách có tìm kiếm và lọc, ngăn chi tiết, màn hình khám (lượt khám, đơn thuốc, phiếu khám) và duyệt |
-| Kiểm thử tự động | 🟡 | Jest e2e (API): 40/40 đạt trên CSDL mới tạo. Vitest (web): 9/9 đạt. Chưa có kịch bản trình duyệt trong repo |
+| API NestJS (`apps/api`) | ✅ | Auth, phạm vi tiểu đoàn, khám, bệnh án, chuyển tuyến, cảnh báo, nhật ký; có test e2e |
+| Web React (`apps/web`) | ✅ | Tổng quan theo vai trò, khám, bệnh án, chuyển tuyến, in phiếu và giấy chuyển, cảnh báo, báo cáo, duyệt |
+| Kiểm thử tự động | 🟡 | Jest e2e (API): 63/63 đạt. Vitest (web): 22/22 đạt. Chưa có kịch bản trình duyệt trong repo |
 
 Bảng đối chiếu 16 mô đun với báo cáo nằm ở Bảng 5.2; README này không tuyên bố mô đun nào hoàn thành khi chưa chạy được.
 
@@ -86,28 +86,28 @@ Hai quy trình chính:
 
 ## Phạm vi
 
-Bản demo tập trung vào luồng nghiệp vụ chính và các kiểm soát bảo mật, không dựng toàn bộ 16 mô đun:
+Bản demo hiện đã có đủ 16 mô đun nghiệp vụ trong báo cáo (M01–M16), tập trung vào luồng chính và các kiểm soát bảo mật:
 
 | Mã CN | Mô đun | Trong bản demo | Ghi chú |
 |---|---|---|---|
 | 1.1 | M01 — Quản lý đợt khám | ✅ | Tạo đợt, gửi lịch, tiểu đoàn xác nhận |
 | 1.2 | M02 — Quản lý kết quả khám | ✅ | Phiếu khám, chỉ tiêu, điểm chuyên khoa |
 | 1.3 | M03 — Duyệt kết luận khám | ✅ | Duyệt, khóa phiếu, sửa có lý do |
-| 1.4 | M04 — In phiếu khám | ❌ | Không thuộc phạm vi demo |
+| 1.4 | M04 — In phiếu khám | ✅ | Xem/in phiếu khám từ giao diện |
 | 2.1 | M05 — Quản lý yêu cầu khám | ✅ | Tạo, theo dõi trạng thái, lịch sử |
-| 2.2 | M06 — Quản lý lượt khám | ✅ | Lượt khám ngoại trú, kết quả tóm tắt |
-| 2.3 | M07 — Quản lý bệnh án | ❌ | Nội trú, để giai đoạn sau (schema đã có bảng) |
-| 2.4 | M08 — Diễn biến điều trị | ❌ | Nội trú, để giai đoạn sau |
+| 2.2 | M06 — Quản lý lượt khám | ✅ | Lượt khám, kết quả tóm tắt |
+| 2.3 | M07 — Quản lý bệnh án | ✅ | Bệnh án nội trú |
+| 2.4 | M08 — Diễn biến điều trị | ✅ | Diễn biến điều trị hằng ngày |
 | 2.5 | M09 — Quản lý đơn thuốc | ✅ | Đơn thuốc và chi tiết dòng thuốc |
-| 2.6 | M10 — Kết thúc điều trị | ❌ | Nội trú, để giai đoạn sau |
-| 3.1 | M11 — Lập giấy chuyển tuyến | ❌ | Schema đã có bảng, chưa làm |
-| 3.2 | M12 — Kết quả chuyển tuyến | ❌ | Schema đã có bảng, chưa làm |
-| 4.1 | M13 — Thống kê khám định kỳ | ✅ | Đọc `v_BaoCao_LoaiSucKhoe` |
-| 4.2 | M14 — Thống kê ca đang điều trị | 🟡 Một phần | View `v_BaoCao_NhomBenh` thống kê lượt khám theo nhóm bệnh, chưa phải danh sách ca đang điều trị |
+| 2.6 | M10 — Kết thúc điều trị | ✅ | Kết thúc điều trị/ra viện |
+| 3.1 | M11 — Lập giấy chuyển tuyến | ✅ | Lập và theo dõi giấy chuyển tuyến |
+| 3.2 | M12 — Kết quả chuyển tuyến | ✅ | Cập nhật kết quả từ tuyến trên |
+| 4.1 | M13 — Thống kê khám định kỳ | ✅ | Báo cáo phân loại sức khỏe / view thống kê |
+| 4.2 | M14 — Thống kê ca đang điều trị | ✅ | Danh sách/thống kê ca đang điều trị, nhóm bệnh |
 | 5.1 | M15 — Tài khoản và phân quyền | ✅ | Tạo, khóa, mở khóa tài khoản |
 | 5.2 | M16 — Nhật ký hoạt động | ✅ | Chỉ đọc; bảng nhật ký không sửa/xóa được |
 
-**Ngoài phạm vi giai đoạn này:** bệnh án nội trú và diễn biến điều trị (M07, M08, M10), giấy chuyển tuyến (M11, M12), in phiếu (M04), các mô đun hỗ trợ ra quyết định DSS01–DSS05, tự động hóa chỉ huy (Chương 6–8), triển khai thật trên LAN của Học viện, sao lưu và HA.
+**Ngoài phạm vi giai đoạn này:** các mô đun hỗ trợ ra quyết định DSS nâng cao (ngoài cảnh báo/thống kê hiện có), tự động hóa chỉ huy (Chương 6–8 của báo cáo), triển khai thật trên LAN của Học viện, sao lưu/khôi phục tự động và HA.
 
 ## Kiến trúc
 
@@ -121,7 +121,8 @@ NestJS 11 API  (/api)
   ├─ DbModule         pool mssql; withSession() đặt SESSION_CONTEXT
   ├─ Nghiệp vụ        đợt khám, lịch, học viên, yêu cầu khám
   ├─ Khám             lượt khám, kết quả tóm tắt, phiếu khám, đơn thuốc
-  └─ Báo cáo · Nhật ký · Quản trị
+  ├─ Điều trị         bệnh án, diễn biến, kết thúc điều trị, chuyển tuyến
+  └─ Báo cáo · Cảnh báo · Nhật ký · Quản trị
     │  mssql (login qlsk_app, thành viên của cả 5 role r_*)
     ▼
 SQL Server 2022 (Docker) — database QL_SucKhoe_HocVien
@@ -176,11 +177,12 @@ health-management/
 │  └─ migrations/
 │     ├─ 0001_seed_demo.sql        dữ liệu giả lập
 │     ├─ 0002_login_app.sql        login qlsk_app và quyền tối thiểu
-│     └─ 0003_seed_hoat_dong.sql   yêu cầu, lịch, phiếu, lượt khám giả lập để thao tác
+│     ├─ 0003_seed_hoat_dong.sql   đợt khám, yêu cầu, phiếu, bệnh án, chuyển tuyến, nhật ký giả lập
+│     └─ 0004_quyen_ghi_nhat_ky.sql  quyền ghi nhật ký
 ├─ docs/
 │  ├─ superpowers/specs/           thiết kế web app demo
 │  ├─ superpowers/plans/           kế hoạch triển khai 16 task
-│  └─ bao-cao/                     báo cáo bài tập lớn, sơ đồ BFD
+│  └─ bao-cao/                     báo cáo, sơ đồ, ảnh demo (anh-demo/)
 ├─ docker-compose.yml              service mssql + mssql-init
 ├─ .env.example                    khai báo hai biến mật khẩu (không chứa giá trị)
 ├─ .prettierrc.json                kiểu trình bày mã chung (npm run format)
@@ -290,7 +292,7 @@ Các khóa `FIELD_ENC_KEY`/`HMAC_KEY` của thiết kế cũ không được dù
 
 ## Tài khoản demo
 
-`db/migrations/0001_seed_demo.sql` tạo sẵn 6 tài khoản, mật khẩu chung `Demo@2026` (băm argon2id, không lưu dạng rõ):
+`db/migrations/0001_seed_demo.sql` tạo sẵn 6 tài khoản đang dùng và 1 tài khoản đã khóa, mật khẩu chung `Demo@2026` (băm argon2id, không lưu dạng rõ):
 
 | Tên đăng nhập | Vai trò | Tiểu đoàn | Ghi chú |
 |---|---|---|---|
@@ -300,6 +302,7 @@ Các khóa `FIELD_ENC_KEY`/`HMAC_KEY` của thiết kế cũ không được dù
 | `admin` | `QUAN_TRI` | — | Tài khoản, nhật ký |
 | `qytd1` | `QUAN_Y_TD` | 1 (Tiểu đoàn 1) | Chỉ thấy dữ liệu TD1 |
 | `qytd2` | `QUAN_Y_TD` | 2 (Tiểu đoàn 2) | Chỉ thấy dữ liệu TD2 |
+| `qytd2cu` | `QUAN_Y_TD` | 2 (Tiểu đoàn 2) | Đã khóa, để thử mở khóa |
 
 > Đây là mật khẩu cho **dữ liệu giả lập**, không dùng cho triển khai thật. Dữ liệu seed gồm 40 học viên (20 mỗi tiểu đoàn), CCCD 12 chữ số giả lập, không phải dữ liệu thật.
 
@@ -310,10 +313,12 @@ Các khóa `FIELD_ENC_KEY`/`HMAC_KEY` của thiết kế cũ không được dù
 | Đăng nhập | Có sẵn để thử |
 |---|---|
 | `qytd1`, `qytd2` | Lịch khám mắt chờ xác nhận; yêu cầu bị trả lại (gửi lại hoặc hủy); yêu cầu đang xử lý và đã có kết quả |
-| `bacsi` | Yêu cầu chờ tiếp nhận (có ca khẩn), đã tiếp nhận, đang khám (một ca chưa ghi lượt khám, một ca chờ trả kết quả); ba phiếu đang khám |
+| `bacsi` | Yêu cầu chờ tiếp nhận (có ca khẩn), đã tiếp nhận, đang khám (một ca chưa ghi lượt khám, một ca chờ trả kết quả); phiếu đang khám dở và một phiếu bị trả lại; ba bệnh án đang điều trị |
 | `chunhiem` | Bốn phiếu chờ duyệt; phiếu đã duyệt để thử sửa có lý do; báo cáo loại sức khỏe và nhóm bệnh |
-| `vanthu` | Một đợt nháp để gửi lịch; đợt đang khám và đã đóng; học viên có dị ứng |
+| `vanthu` | Một đợt nháp để gửi lịch; giấy chuyển tuyến đã duyệt và đã chuyển đi để làm thủ tục; phiếu đã duyệt để in |
 | `admin` | Nhật ký lập, cập nhật yêu cầu và duyệt phiếu |
+
+Cột chỉ để trống khi nghiệp vụ chưa có giá trị (ngày ra viện của ca đang điều trị, lý do hủy của yêu cầu không bị hủy…).
 
 Muốn làm lại từ đầu: `docker compose down -v` rồi `docker compose up -d` (xóa toàn bộ dữ liệu đang có).
 
@@ -321,19 +326,21 @@ Khi chạy `npm run dev`, màn đăng nhập có nút **đăng nhập nhanh** ch
 
 ## Giao diện
 
-- **Tổng quan** theo vai trò là trang đầu tiên: số việc đang chờ (thẻ viền vàng) và danh sách cần xử lý. Văn thư và chủ nhiệm có biểu đồ loại sức khỏe, nhóm bệnh.
+- **Tổng quan** theo vai trò là trang đầu tiên và chỉ để xem: số việc đang chờ (thẻ viền vàng), danh sách hoặc biểu đồ; bấm vào thẻ để sang trang làm việc.
+- **Văn thư:** Đợt khám (lập, gửi lịch), Chuyển tuyến (lập giấy, làm thủ tục), In phiếu khám (phiếu đã duyệt), Học viên (hồ sơ), Báo cáo (khám định kỳ, khám bệnh; không có danh sách người bệnh).
 - **Danh sách** có tìm kiếm, lọc theo trạng thái và nút tải lại. Bấm tên học viên để mở ngăn chi tiết: hồ sơ, hoặc yêu cầu khám kèm diễn biến và kết quả (bác sĩ thấy thêm triệu chứng, sinh hiệu).
 - **Thao tác** chỉ hiện nút hợp lệ với trạng thái hiện tại; khóa tài khoản và xác nhận lịch phải bấm xác nhận lần nữa.
-- **Khám bệnh (bác sĩ):** trong ngăn chi tiết yêu cầu hoặc trang Lượt khám, ghi lượt khám rồi kê đơn; dị ứng của học viên được cảnh báo ngay trên đơn.
+- **Khám bệnh (bác sĩ):** mục riêng trên menu, chọn học viên bên trái rồi làm ba bước bên phải: tiếp nhận, khám, xử trí và trả kết quả (kê đơn, lập bệnh án, chuyển tuyến ngay tại đó); dị ứng được cảnh báo trong ca và trên đơn.
 - **Phiếu khám đợt:** bác sĩ nhập thể lực (tự tính BMI), chỉ tiêu, điểm chuyên khoa, rồi gửi duyệt với loại sức khỏe gợi ý theo điểm kém nhất. Chủ nhiệm mở phiếu xem kết quả trước khi duyệt; phiếu đã duyệt chỉ sửa được khi nêu lý do.
+- **Bệnh án / chuyển tuyến / cảnh báo:** có màn hình bệnh án và diễn biến điều trị, lập/cập nhật giấy chuyển tuyến, và trang cảnh báo phục vụ theo dõi.
 - **Thanh bên** thu gọn bằng nút cạnh logo; khi đã thu gọn, bấm vào logo để mở lại.
 
 ## Kiểm thử
 
 | Bộ test | Lệnh | Trạng thái |
 |---|---|---|
-| Jest e2e (API) | `cd apps/api && npm test` | 40/40 đạt. Cần CSDL đang chạy |
-| Vitest (web) | `cd apps/web && npm test` | 9/9 đạt |
+| Jest e2e (API) | `cd apps/api && npm test` | 63/63 đạt. Cần CSDL đang chạy |
+| Vitest (web) | `cd apps/web && npm test` | 22/22 đạt |
 | Kịch bản trình duyệt | — | Chưa có trong repo |
 
 > Test e2e **ghi dữ liệu thật** (đợt khám, phiếu, yêu cầu, tài khoản) vào CSDL đang cấu hình. Muốn giữ CSDL demo sạch thì trỏ `DB_*` sang một SQL Server khác trước khi chạy.
@@ -382,7 +389,7 @@ Kế hoạch chi tiết nằm ở [`docs/superpowers/plans/2026-12-07-qlsk-demo.
 | Web | 13 | Khung Vite, đăng nhập, layout theo vai trò | ✅ |
 | Web | 14 | Màn hình văn thư, quân y tiểu đoàn | ✅ |
 | Web | 15 | Màn hình bác sĩ, chủ nhiệm, quản trị | ✅ |
-| Test | — | Jest e2e (API), Vitest (web) | ✅ 40/40, 9/9 |
+| Test | — | Jest e2e (API), Vitest (web) | ✅ 63/63, 22/22 |
 | E2E | 16 | Playwright cho kịch bản demo | ⬜ |
 
 Thứ tự ưu tiên theo báo cáo: M01 + M05 trước, sau đó M02/M03/M06/M09, rồi báo cáo và quản trị.
@@ -391,17 +398,17 @@ Thứ tự ưu tiên theo báo cáo: M01 + M05 trước, sau đó M02/M03/M06/M0
 
 Đối chiếu trung thực với báo cáo và phạm vi đã chốt:
 
-- **Chưa có luồng trả lại phiếu khám.** Schema có trạng thái `TRA_LAI` nhưng không có chỗ lưu lý do và thiết kế không mô tả thao tác này. Bệnh án nội trú, chuyển tuyến cũng chưa làm. Báo cáo Bảng 5.2 vẫn ghi 16/16 mô đun "chưa làm (đã thiết kế)".
+- **Hai chỗ schema không có cột:** lý do trả lại phiếu khám nằm trong `NHAT_KY.LyDo`; kết quả chuyển tuyến được ghi thành một lượt khám có nhãn số giấy.
 - **Một login cho mọi vai trò.** `qlsk_app` thuộc cả 5 role `r_*`, nên giới hạn theo vai trò chỉ dựa vào backend, thủ tục và RLS.
 - **Chưa giới hạn tần suất đăng nhập.** Ai biết tên đăng nhập cũng khóa được tài khoản đó bằng 5 lần nhập sai.
-- **Một số quy tắc nghiệp vụ API chưa chặn:** đặt yêu cầu sang "đã có kết quả" mà không trả kết quả tóm tắt và quản trị tự khóa tài khoản của mình (giao diện không cho, gọi API trực tiếp thì được); gửi lịch cho đợt đã đóng; gán `idTd` không phải tiểu đoàn cho tài khoản hoặc lịch.
+- **Một số quy tắc nghiệp vụ API chưa chặn:** đặt yêu cầu sang "đã có kết quả" mà không trả kết quả tóm tắt và quản trị tự khóa tài khoản của mình (giao diện không cho, gọi API trực tiếp thì được); gán `idTd` không phải tiểu đoàn cho tài khoản hoặc lịch.
 - **Báo cáo theo tháng tính theo giờ UTC,** nên lượt khám trước 07:00 ngày đầu tháng rơi vào tháng trước.
 - **Cấu hình chỉ hợp cho demo:** cookie chưa đặt `Secure`, tin mọi chứng chỉ của SQL Server, cổng 1433 mở trên mọi giao diện mạng.
-- **K3–K6 bị bỏ khỏi phạm vi** theo yêu cầu "dựng theo schema, không thêm bớt": không thêm cột `NgayCapNhat`/`ID_NguoiCapNhat`, không có bảng nhật ký truy cập riêng, không mã hóa CCCD/BHYT, không thêm `HanXuLy`.
+- **Không thêm cột so với schema:** không có `NgayCapNhat`/`ID_NguoiCapNhat`, không mã hóa CCCD/BHYT (K5), không có `HanXuLy`.
 - **Dữ liệu định danh đang ở dạng rõ:** `HOC_VIEN.SoCCCD` là `CHAR(12)` có `UNIQUE`, `SoBHYT` là `VARCHAR(15)`. Chỉ được coi là dữ liệu giả lập.
-- **Nhật ký chỉ ghi thao tác ghi.** Schema không có bảng ghi lượt xem; đăng nhập cũng không được ghi nhật ký (schema không có hành động tương ứng). Đây là điểm cần ghi vào mục "Hạn chế" của báo cáo.
-- **M14 chưa đầy đủ:** `v_BaoCao_NhomBenh` đếm lượt khám theo nhóm bệnh, không phải danh sách ca đang điều trị.
-- **Chưa có sao lưu/khôi phục (K7), chưa đo hiệu năng, chưa có cảnh báo quá hạn (K6/DSS).** Bảng 10.1 của báo cáo cũng mới ghi mục tiêu thời gian phản hồi.
+- **Nhật ký không ghi xem danh sách** (chỉ ghi khi mở một hồ sơ) và không ghi đăng nhập.
+- **Ngưỡng cảnh báo là giả định** (`apps/api/src/bao-cao/canh-bao.service.ts`): yêu cầu khẩn quá 4 giờ, thường quá 24 giờ; 5 ca cùng nhóm bệnh trong 3 ngày; tiến độ đợt chậm hơn 10 điểm phần trăm.
+- **Chưa có sao lưu/khôi phục (K6), chưa đo hiệu năng, chưa có chế độ nháp khi mất kết nối.** Bảng 10.1 của báo cáo cũng mới ghi mục tiêu thời gian phản hồi.
 - **Mã lỗi 50040 dùng chung** cho hai tình huống ("chỉ bác sĩ" ở `usp_TraKetQuaTomTat` và "phiếu đã duyệt" ở trigger), nên filter phải phân biệt bằng nội dung thông báo — rủi ro đã ghi trong thiết kế.
 - **RLS lọc cả `sa`.** Cả schema và thiết kế ghi "db_owner không bị lọc", nhưng thử nghiệm trên SQL Server 2022 cho thấy FILTER predicate vẫn áp dụng: không đặt `SESSION_CONTEXT` thì `HOC_VIEN` trả 0 dòng (xem mục [Cài đặt và chạy](#cài-đặt-và-chạy)). Cần sửa ghi chú này trong báo cáo.
 - **Khác biệt với báo cáo:** báo cáo mô tả 18 bảng + 2 bảng kiểm soát; schema có 21 bảng (thêm `CHUYEN_TRANG_THAI_YC`, dùng `NHAT_KY` thay `NHAT_KY_TRUY_CAP`), dùng `NGUOI_DUNG.ID_TD` + RLS thay cho lọc ở tầng nghiệp vụ.
@@ -414,7 +421,8 @@ Thứ tự ưu tiên theo báo cáo: M01 + M05 trước, sau đó M02/M03/M06/M0
 - [Dữ liệu seed](db/migrations/0001_seed_demo.sql) — tài khoản, đơn vị, học viên, danh mục, đợt khám mẫu.
 - [Dữ liệu để thao tác](db/migrations/0003_seed_hoat_dong.sql) — yêu cầu, lịch, phiếu, lượt khám, đơn thuốc giả lập.
 - [Migration và runner](db/migrate.sh) — áp dụng schema, seed và login theo thứ tự.
-- [Báo cáo bài tập lớn (docx)](<docs/bao-cao/Bao_Cao_Bai_Tap_Lon_Quan_Ly_Suc_Khoe_Hoc_Vien.docx>) · [bản chi tiết (pdf)](docs/bao-cao/2_BanChitiet.pdf)
+- [Báo cáo đang chỉnh sửa (docx)](docs/bao-cao/Bao_cao_da_sua.docx) · [bản chi tiết (pdf)](docs/bao-cao/2_BanChitiet.pdf)
+- [Ảnh demo giao diện](docs/bao-cao/anh-demo/)
 - [Sơ đồ phân rã chức năng](docs/bao-cao/so_do_phan_ra_chuc_nang.jpg)
 
 ## Đóng góp

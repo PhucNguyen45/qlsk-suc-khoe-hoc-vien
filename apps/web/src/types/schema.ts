@@ -166,6 +166,11 @@ export interface PhieuKhamChiTiet extends PhieuKhamRow {
   NgayDuyet: string | null;
   TenBacSi: string | null;
   TenNguoiDuyet: string | null;
+  NgaySinh: string;
+  GioiTinh: GioiTinh;
+  CapBac: string | null;
+  TenDonVi: string;
+  LyDoTraLai: string | null;
   chiTieu: ChiTieuPhieu[];
   chuyenKhoa: ChuyenKhoaPhieu[];
 }
@@ -221,4 +226,114 @@ export interface NhatKy {
   BangDuLieu: string | null;
   KhoaDuLieu: string | null;
   LyDo: string | null;
+}
+
+export type TrangThaiBenhAn = 'DANG_DIEU_TRI' | 'DA_RA_VIEN' | 'DA_CHUYEN_TUYEN'; // BENH_AN.TrangThai
+export type TrangThaiGiay = 'CHO_DUYET' | 'DA_DUYET' | 'DA_CHUYEN' | 'HOAN_THANH' | 'HUY'; // GIAY_CHUYEN_TUYEN.TrangThai
+
+// GET /benh-an
+export interface BenhAn {
+  ID_BA: number;
+  ID_HV: number;
+  HoTen: string;
+  DiUng: string | null;
+  TenTieuDoan: string;
+  NgayVaoVien: string;
+  LyDoVaoVien: string | null;
+  NhomBenhChinh: string | null;
+  ChanDoanVaoVien: string | null;
+  ChanDoanRaVien: string | null;
+  TinhTrangRaVien: string | null;
+  NgayRaVien: string | null;
+  TrangThai: TrangThaiBenhAn;
+  TenBacSi: string | null;
+}
+
+export interface DienBien {
+  ID_DB: number;
+  ThoiDiem: string;
+  Mach: number | null;
+  NhietDo: number | null;
+  HuyetAp: string | null;
+  YLenh: string | null;
+  NhanXet: string | null;
+  TenBacSi: string | null;
+}
+
+// GET /benh-an/:id
+export interface BenhAnChiTiet extends BenhAn {
+  dienBien: DienBien[];
+}
+
+// GET /chuyen-tuyen
+export interface GiayChuyen {
+  ID_GCT: number;
+  SoGiay: string;
+  ID_HV: number;
+  HoTen: string;
+  CapBac: string | null;
+  NgaySinh: string;
+  SoBHYT: string | null;
+  TenDonVi: string;
+  ID_LK: number | null;
+  ID_BA: number | null;
+  NgayViet: string;
+  NoiChuyenDen: string;
+  LyDoChuyen: string;
+  TinhTrangHienTai: string | null;
+  PhuongTien: string | null;
+  TrangThai: TrangThaiGiay;
+  TenBacSiDeNghi: string | null;
+  TenNguoiDuyet: string | null;
+  TenNguoiLap: string | null;
+  KetQuaChanDoan: string | null;
+  KetQuaLoiDan: string | null;
+}
+
+// GET /chuyen-tuyen/nguon
+export interface NguonChuyen {
+  luotKham: { ID_LK: number; ThoiDiem: string }[];
+  benhAn: { ID_BA: number; NgayVaoVien: string; TrangThai: TrangThaiBenhAn }[];
+}
+
+// GET /bao-cao/ca-dieu-tri
+export interface CaDieuTri {
+  ID_BA: number;
+  HoTen: string;
+  TenTieuDoan: string;
+  NhomBenhChinh: string | null;
+  NgayVaoVien: string;
+  SoNgay: number;
+}
+
+// GET /canh-bao
+export interface CanhBao {
+  quaHan: {
+    ID_YC: number;
+    HoTen: string;
+    TenTieuDoan: string;
+    MucDo: MucDo;
+    NgayTao: string;
+    SoGio: number;
+  }[];
+  chiSo: {
+    ID_HV: number;
+    HoTen: string;
+    TenTieuDoan: string;
+    ID_PK: number;
+    BMI: number | null;
+    HuyetAp: string | null;
+  }[];
+  cumBenh: { TenTieuDoan: string; NhomBenh: string; SoCa: number }[];
+  tienDo: {
+    ID_DK: number;
+    TenDot: string;
+    ID_TD: number;
+    TenTieuDoan: string;
+    DuKien: number;
+    DaKham: number;
+    KeHoach: number;
+    ThucTe: number;
+    Cham: boolean;
+  }[];
 }

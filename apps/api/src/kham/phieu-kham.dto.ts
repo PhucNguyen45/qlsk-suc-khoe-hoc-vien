@@ -77,3 +77,7 @@ export class SuaPhieuDaDuyetDto {
   @IsOptional() @IsInt() @Min(1) @Max(6) loaiSucKhoe?: number;
   @IsOptional() @IsString() @MaxLength(500) ketLuan?: string;
 }
+
+export class TraLaiPhieuDto {
+  @Trim() @IsString() @MinLength(1) @MaxLength(500) lyDo!: string;
+}

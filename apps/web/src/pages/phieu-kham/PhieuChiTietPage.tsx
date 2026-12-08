@@ -9,6 +9,8 @@ import { StatusTag } from '../../components/StatusTag';
 import { TRANG_THAI_PHIEU } from '../../labels';
 import type { PhieuKhamChiTiet, TrangThaiPhieu } from '../../types/schema';
 import { DuyetPhieu } from './DuyetPhieu';
+import { InPhieu } from './InPhieu';
+import { TraLaiPhieu } from './TraLaiPhieu';
 import { NhapKetQua } from './NhapKetQua';
 import { SuaPhieuDaDuyet } from './SuaPhieuDaDuyet';
 import { XemKetQuaPhieu } from './XemKetQuaPhieu';
@@ -55,23 +57,38 @@ export function PhieuChiTietPage() {
           <>
             <StatusTag map={TRANG_THAI_PHIEU} value={tt} />
             {user?.vaiTro === 'CHU_NHIEM' && tt === 'CHO_DUYET' && (
-              <DuyetPhieu phieu={phieu} buttonType="primary" />
+              <>
+                <TraLaiPhieu phieu={phieu} />
+                <DuyetPhieu phieu={phieu} buttonType="primary" />
+              </>
             )}
-            {tt === 'DA_DUYET' && <SuaPhieuDaDuyet phieu={phieu} />}
+            {tt === 'DA_DUYET' && user?.vaiTro !== 'VAN_THU' && <SuaPhieuDaDuyet phieu={phieu} />}
+            {tt === 'DA_DUYET' && user?.vaiTro !== 'BAC_SI' && <InPhieu phieu={phieu} />}
           </>
         }
       />
-      <Card style={{ marginBottom: 16 }}>
-        <Steps
-          size="small"
-          current={BUOC[tt]}
-          items={[
-            { title: 'Bác sĩ khám' },
-            { title: 'Chủ nhiệm duyệt' },
-            { title: 'Hoàn tất, khóa phiếu' },
-          ]}
+      {/* Tiến trình duyệt không liên quan tới việc in của văn thư */}
+      {user?.vaiTro !== 'VAN_THU' && (
+        <Card style={{ marginBottom: 16 }}>
+          <Steps
+            size="small"
+            current={BUOC[tt]}
+            items={[
+              { title: 'Bác sĩ khám' },
+              { title: 'Chủ nhiệm duyệt' },
+              { title: 'Hoàn tất, khóa phiếu' },
+            ]}
+          />
+        </Card>
+      )}
+      {tt === 'TRA_LAI' && phieu.LyDoTraLai && (
+        <Alert
+          type="warning"
+          showIcon
+          title={`Chủ nhiệm trả lại: ${phieu.LyDoTraLai}`}
+          style={{ marginBottom: 16 }}
         />
-      </Card>
+      )}
       {phieu.DiUng && phieu.DiUng !== 'Không' && (
         <Alert
           type="error"

@@ -12,7 +12,6 @@ import { formatDateTime } from '../../format';
 import { useList } from '../../hooks/useList';
 import { XAC_NHAN_LICH } from '../../labels';
 import type { VTdLichDotKham, VTdYeuCau } from '../../types/schema';
-import { XacNhanLich } from '../XacNhanLich';
 
 export function QuanYTongQuan() {
   const navigate = useNavigate();
@@ -71,10 +70,7 @@ export function QuanYTongQuan() {
                     {formatDateTime(l.NgayGioKham)}
                   </Typography.Text>
                 </div>
-                <Flex align="center" gap={8}>
-                  <StatusTag map={XAC_NHAN_LICH} value={l.TrangThaiXacNhan} />
-                  {l.TrangThaiXacNhan === 'CHO_XAC_NHAN' && <XacNhanLich idLich={l.ID_LICH} />}
-                </Flex>
+                <StatusTag map={XAC_NHAN_LICH} value={l.TrangThaiXacNhan} />
               </Flex>
             ))}
           </Flex>

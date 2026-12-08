@@ -34,6 +34,18 @@ export class HocVienService {
     });
   }
 
+  /** Tổng số học viên khớp từ khóa, trong phạm vi của người hỏi. */
+  dem(user: SessionUser, q?: string) {
+    return withSession(this.pool, user, async (tx) => {
+      const r = await new sql.Request(tx)
+        .input('q', sql.NVarChar(100), q ? `%${q}%` : null)
+        .query<{ tong: number }>(
+          `SELECT COUNT(*) AS tong FROM ${nguon(user).from} WHERE (@q IS NULL OR HoTen LIKE @q)`,
+        );
+      return r.recordset[0];
+    });
+  }
+
   detail(user: SessionUser, id: number) {
     return withSession(this.pool, user, async (tx) => {
       const { from, cols } = nguon(user);
