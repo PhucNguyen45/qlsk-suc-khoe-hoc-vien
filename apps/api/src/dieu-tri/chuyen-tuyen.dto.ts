@@ -8,6 +8,7 @@ export type TrangThaiGct = (typeof TRANG_THAI_GCT)[number];
 
 export class ChuyenTuyenQuery extends PagingQuery {
   @IsOptional() @IsIn(TRANG_THAI_GCT) trangThai?: TrangThaiGct;
+  @IsOptional() @Type(() => Number) @IsInt() idLk?: number;
 }
 
 export class NguonQuery {

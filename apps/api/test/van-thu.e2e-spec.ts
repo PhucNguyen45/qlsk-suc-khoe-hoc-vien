@@ -1,6 +1,6 @@
 // Việc của văn thư.
 import type { INestApplication } from '@nestjs/common';
-import { login, must, startApp, taoDotKham, taoLuotKham } from './helpers';
+import { login, must, startApp, taoDotKham } from './helpers';
 
 let app: INestApplication;
 beforeAll(async () => {
@@ -136,28 +136,20 @@ describe('Hồ sơ học viên', () => {
   });
 });
 
-describe('Giấy chuyển tuyến (M11)', () => {
-  it('văn thư sửa và hủy được giấy còn chờ duyệt', async () => {
+describe('Chuyển tuyến', () => {
+  it('văn thư không còn quyền gì với giấy chuyển tuyến', async () => {
     const vanThu = await login(app, 'vanthu');
-    const idLk = await taoLuotKham(app, 1);
-    const { idGct } = await must(
-      vanThu
-        .post('/api/chuyen-tuyen')
-        .send({ idHv: 1, idLk, noiChuyenDen: 'Viện A', lyDoChuyen: 'Chụp CT' }),
-    );
-    await must(
-      vanThu
-        .put(`/api/chuyen-tuyen/${idGct}`)
-        .send({ noiChuyenDen: 'Viện B', lyDoChuyen: 'Chụp CT', phuongTien: 'Xe đơn vị' }),
-    );
-    expect(await must(vanThu.get(`/api/chuyen-tuyen/${idGct}`))).toEqual(
-      expect.objectContaining({ NoiChuyenDen: 'Viện B', PhuongTien: 'Xe đơn vị' }),
-    );
-    await must(vanThu.post(`/api/chuyen-tuyen/${idGct}/huy`));
-    const res = await vanThu
-      .put(`/api/chuyen-tuyen/${idGct}`)
-      .send({ noiChuyenDen: 'Viện C', lyDoChuyen: 'x' });
-    expect(res.status).toBe(409);
+    for (const url of [
+      '/api/chuyen-tuyen',
+      '/api/chuyen-tuyen/1',
+      '/api/chuyen-tuyen/nguon?idHv=1',
+    ]) {
+      expect((await vanThu.get(url)).status).toBe(403);
+    }
+    expect((await vanThu.post('/api/chuyen-tuyen').send({})).status).toBe(403);
+    for (const viec of ['huy', 'da-chuyen', 'ket-qua']) {
+      expect((await vanThu.post(`/api/chuyen-tuyen/1/${viec}`).send({})).status).toBe(403);
+    }
   });
 });
 
@@ -173,7 +165,11 @@ describe('Báo cáo (M13, M14)', () => {
     expect(tong('DaKham')).toBe(40);
     expect([1, 2, 3, 4, 5, 6].reduce((s, i) => s + tong(`Loai${i}`), 0)).toBe(40);
     expect(bc.donVi[0]).toEqual(
-      expect.objectContaining({ TenTieuDoan: 'Tiểu đoàn 1', TenDonVi: expect.any(String) }),
+      expect.objectContaining({
+        TenTieuDoan: 'Tiểu đoàn 1',
+        TenDaiDoi: 'Đại đội 1',
+        TenDonVi: expect.any(String),
+      }),
     );
     for (const k of ['luotKham', 'benhAn', 'giayChuyen', 'ketQuaTuyenTren']) {
       expect(typeof bc[k]).toBe('number');
@@ -190,5 +186,21 @@ describe('Báo cáo (M13, M14)', () => {
     expect(res[0]).not.toHaveProperty('ID_HV');
     const cn = await must((await login(app, 'chunhiem')).get('/api/bao-cao/ca-dieu-tri'));
     expect(cn[0].HoTen).toBeTruthy();
+  });
+});
+
+describe('Thứ tự danh sách đợt khám', () => {
+  it('đợt tạo gần nhất đứng đầu, dù ngày khám sớm hơn đợt khác', async () => {
+    const vanThu = await login(app, 'vanthu');
+    const { idDk } = await must(
+      vanThu.post('/api/dot-kham').send({
+        tenDot: 'Đợt lập sau nhưng khám sớm',
+        loaiDot: 'DINH_KY',
+        ngayBatDau: '2020-01-01',
+        ngayKetThuc: '2020-01-02',
+      }),
+    );
+    const ds = await must(vanThu.get('/api/dot-kham'));
+    expect(ds[0].ID_DK).toBe(idDk);
   });
 });

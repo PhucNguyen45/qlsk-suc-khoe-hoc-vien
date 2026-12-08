@@ -46,7 +46,10 @@ export function CreatePhieu() {
         <Select
           placeholder="Chọn đợt khám"
           loading={dotKham.isLoading}
-          options={dotKham.data?.map((d) => ({ value: d.ID_DK, label: d.TenDot }))}
+          // Chỉ đợt đang khám mới lập được phiếu
+          options={dotKham.data
+            ?.filter((d) => d.TrangThai === 'DANG_KHAM')
+            .map((d) => ({ value: d.ID_DK, label: d.TenDot }))}
         />
       </Form.Item>
       <Row gutter={12}>
@@ -57,12 +60,12 @@ export function CreatePhieu() {
         </Col>
         <Col span={8}>
           <Form.Item name="chieuCao" label="Chiều cao (cm)">
-            <InputNumber min={0} max={999} style={{ width: '100%' }} />
+            <InputNumber min={100} max={220} style={{ width: '100%' }} />
           </Form.Item>
         </Col>
         <Col span={8}>
           <Form.Item name="canNang" label="Cân nặng (kg)">
-            <InputNumber min={0} max={999} style={{ width: '100%' }} />
+            <InputNumber min={20} max={200} style={{ width: '100%' }} />
           </Form.Item>
         </Col>
       </Row>

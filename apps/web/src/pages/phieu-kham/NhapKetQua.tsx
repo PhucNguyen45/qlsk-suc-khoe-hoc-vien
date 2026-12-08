@@ -1,8 +1,11 @@
 import { useState } from 'react';
+import { chiSoBatThuong, huyetApCao } from './huyetApCao';
 import {
+  Alert,
   App,
   Button,
   Card,
+  Checkbox,
   Col,
   Flex,
   Form,
@@ -56,6 +59,7 @@ export function NhapKetQua({ phieu }: { phieu: PhieuKhamChiTiet }) {
   const qc = useQueryClient();
   const [busy, setBusy] = useState(false);
   const [guiDuyet, setGuiDuyet] = useState<{ loaiSucKhoe?: number; ketLuan?: string } | null>(null);
+  const [batThuong, setBatThuong] = useState<string[]>([]);
 
   const initialValues: NhapVals = {
     ngayKham: phieu.NgayKham.slice(0, 10),
@@ -97,6 +101,7 @@ export function NhapKetQua({ phieu }: { phieu: PhieuKhamChiTiet }) {
     if (!(await thucHien(() => luu(phieu.ID_PK, v)))) return;
     // Gợi ý theo điểm cao nhất (kém nhất) trong các chuyên khoa; bác sĩ vẫn quyết định
     const diem = Object.values(v.chuyenKhoa).flatMap((k) => (k?.diemSo ? [k.diemSo] : []));
+    setBatThuong(chiSoBatThuong(v));
     setGuiDuyet({ loaiSucKhoe: diem.length ? Math.max(...diem) : undefined });
   }
 
@@ -126,12 +131,12 @@ export function NhapKetQua({ phieu }: { phieu: PhieuKhamChiTiet }) {
             </Col>
             <Col xs={12} md={6}>
               <Form.Item name="chieuCao" label="Chiều cao (cm)">
-                <InputNumber min={0} max={999} style={{ width: '100%' }} />
+                <InputNumber min={100} max={220} style={{ width: '100%' }} />
               </Form.Item>
             </Col>
             <Col xs={12} md={6}>
               <Form.Item name="canNang" label="Cân nặng (kg)">
-                <InputNumber min={0} max={999} style={{ width: '100%' }} />
+                <InputNumber min={20} max={200} style={{ width: '100%' }} />
               </Form.Item>
             </Col>
             <Col xs={24} md={6}>
@@ -151,8 +156,25 @@ export function NhapKetQua({ phieu }: { phieu: PhieuKhamChiTiet }) {
           <Row gutter={16}>
             {phieu.chiTieu.map((c) => (
               <Col key={c.MaCT} xs={24} sm={12} lg={8}>
-                <Form.Item name={['chiTieu', c.MaCT]} label={c.TenCT}>
-                  <Input maxLength={200} suffix={c.DonViTinh} />
+                <Form.Item
+                  noStyle
+                  shouldUpdate={(a, b) => a.chiTieu?.[c.MaCT] !== b.chiTieu?.[c.MaCT]}
+                >
+                  {() => {
+                    // Huyết áp cao được đánh dấu ngay khi nhập (mục 8.2)
+                    const cao =
+                      c.MaCT === 'HUYET_AP' && huyetApCao(form.getFieldValue(['chiTieu', c.MaCT]));
+                    return (
+                      <Form.Item
+                        name={['chiTieu', c.MaCT]}
+                        label={c.TenCT}
+                        validateStatus={cao ? 'warning' : undefined}
+                        help={cao ? 'Huyết áp từ 140/90 mmHg, cần theo dõi' : undefined}
+                      >
+                        <Input maxLength={200} suffix={c.DonViTinh} />
+                      </Form.Item>
+                    );
+                  }}
                 </Form.Item>
               </Col>
             ))}
@@ -209,6 +231,29 @@ export function NhapKetQua({ phieu }: { phieu: PhieuKhamChiTiet }) {
           </Form>
         )}
       >
+        {/* Mục 8.4: giá trị bất thường phải được bác sĩ xác nhận */}
+        {batThuong.length > 0 && (
+          <>
+            <Alert
+              type="warning"
+              showIcon
+              title={`Chỉ số bất thường: ${batThuong.join(', ')}`}
+              style={{ marginBottom: 12 }}
+            />
+            <Form.Item
+              name="daKiemTra"
+              valuePropName="checked"
+              rules={[
+                {
+                  validator: (_, v) =>
+                    v ? Promise.resolve() : Promise.reject(new Error('Xác nhận trước khi gửi')),
+                },
+              ]}
+            >
+              <Checkbox>Tôi đã kiểm tra và xác nhận các chỉ số này</Checkbox>
+            </Form.Item>
+          </>
+        )}
         <Form.Item
           name="loaiSucKhoe"
           label="Phân loại sức khỏe đề xuất"

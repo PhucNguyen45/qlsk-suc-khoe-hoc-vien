@@ -6,7 +6,6 @@ import { StatusTag } from '../../components/StatusTag';
 import { formatDateTime } from '../../format';
 import { LOAI_KHAM } from '../../labels';
 import type { LuotKham } from '../../types/schema';
-import { CreateLuotKham } from './CreateLuotKham';
 import { ThongTinLuotKham } from './ThongTinLuotKham';
 
 export function LuotKhamPage() {
@@ -23,40 +22,34 @@ export function LuotKhamPage() {
         </Button>
       ),
     },
-    {
-      title: 'Loại',
-      dataIndex: 'LoaiKham',
-      render: (v) => <StatusTag map={LOAI_KHAM} value={v} />,
-    },
-    { title: 'Nhóm bệnh', dataIndex: 'NhomBenh' },
+    { title: 'Đơn vị', dataIndex: 'TenDonVi' },
     { title: 'Chẩn đoán', dataIndex: 'ChanDoan' },
+    { title: 'Nhóm bệnh', dataIndex: 'NhomBenh' },
     {
-      title: 'Đơn thuốc',
-      dataIndex: 'SoDonThuoc',
-      render: (n) => (n ? <Tag color="green">{n} đơn</Tag> : <Tag>Chưa kê</Tag>),
-    },
-    {
-      title: 'Thao tác',
-      render: (_, r) => (
-        <Button type="link" onClick={() => setDangXem(r)}>
-          Xem, kê đơn
-        </Button>
+      title: 'Xử trí',
+      dataIndex: 'LoaiKham',
+      render: (v, r) => (
+        <>
+          <StatusTag map={LOAI_KHAM} value={v} />
+          {!!r.SoGiayChuyen && <Tag color="purple">Chuyển tuyến</Tag>}
+        </>
       ),
     },
+    { title: 'Đơn thuốc', dataIndex: 'SoDonThuoc', render: (n) => (n ? `${n} đơn` : '—') },
+    { title: 'Bác sĩ', dataIndex: 'TenBacSi' },
   ];
 
   return (
     <>
       <QueryTable<LuotKham>
-        title="Lượt khám"
-        subtitle="Khám và kê đơn hằng ngày"
+        title="Sổ khám bệnh"
+        subtitle="Tra cứu các lượt đã khám, bấm tên học viên để xem"
         queryKey="luot-kham"
         path="/luot-kham"
         paged
         columns={columns}
         rowKey="ID_LK"
         emptyText="Chưa có lượt khám"
-        toolbar={<CreateLuotKham />}
       />
       <Drawer
         title={dangXem && `Lượt khám ${dangXem.ID_LK} · ${dangXem.HoTen}`}

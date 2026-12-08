@@ -1,10 +1,13 @@
 import { coSapXep } from '../../components/sapXep';
 import { Card, Empty, Flex, Skeleton, Table, Typography } from 'antd';
+import { useAuth } from '../../auth/useAuth';
 import { formatDateTime } from '../../format';
 import { useList } from '../../hooks/useList';
 import type { DonThuoc } from '../../types/schema';
+import { InDon } from './InDon';
 
 export function DanhSachDon({ nguon }: { nguon: { idLk: number } | { idBa: number } }) {
+  const { user } = useAuth();
   const dieuKien = 'idLk' in nguon ? `idLk=${nguon.idLk}` : `idBa=${nguon.idBa}`;
   const don = useList<DonThuoc>('don-thuoc', `/don-thuoc?${dieuKien}`);
   if (don.isLoading) return <Skeleton active />;
@@ -18,7 +21,12 @@ export function DanhSachDon({ nguon }: { nguon: { idLk: number } | { idBa: numbe
           key={d.ID_DT}
           size="small"
           title={`Đơn ${d.ID_DT} · ${formatDateTime(d.NgayKe)}`}
-          extra={<Typography.Text type="secondary">{d.TenBacSi}</Typography.Text>}
+          extra={
+            <Flex align="center" gap={8}>
+              <Typography.Text type="secondary">{d.TenBacSi}</Typography.Text>
+              {user?.vaiTro === 'BAC_SI' && <InDon don={d} />}
+            </Flex>
+          }
         >
           <Table
             rowKey="STT"

@@ -13,7 +13,7 @@ import { CreateHocVien } from './CreateHocVien';
 export function HocVienPage() {
   const { user } = useAuth();
   const vaiTro = user?.vaiTro;
-  const { tenDonVi } = useDonVi(vaiTro === 'VAN_THU' || vaiTro === 'CHU_NHIEM');
+  const { tenDonVi } = useDonVi();
   const [dangXem, setDangXem] = useState<HocVienRow | null>(null);
 
   // Quân y tiểu đoàn chỉ nhận họ tên và đơn vị (view v_TD_HocVien)
@@ -39,7 +39,11 @@ export function HocVienPage() {
     <>
       <QueryTable<HocVienRow>
         title="Học viên"
-        subtitle="Bấm vào tên để xem hồ sơ"
+        subtitle={
+          vaiTro === 'VAN_THU'
+            ? 'Bấm vào tên để xem hồ sơ'
+            : 'Bấm vào tên để xem hồ sơ và lịch sử khám chữa bệnh'
+        }
         queryKey="hoc-vien"
         path="/hoc-vien"
         countPath="/hoc-vien/dem"

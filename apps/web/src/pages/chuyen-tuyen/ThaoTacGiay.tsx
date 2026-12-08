@@ -1,12 +1,20 @@
 import { Button, Flex, Form, Input, Popconfirm } from 'antd';
 import { useApiAction } from '../../api/mutate';
+import { NhomBenhSelect } from '../../components/selects/NhomBenhSelect';
 import { FormModal } from '../../components/FormModal';
 import type { GiayChuyen, Role } from '../../types/schema';
 import { NoiDungGiay } from './CreateGiay';
 
 const LAM_MOI = ['chuyen-tuyen', 'benh-an', 'ca-dieu-tri'];
 
-function Nut(props: { id: number; viec: string; nhan: string; hoi: string; xong: string }) {
+function Nut(props: {
+  id: number;
+  viec: string;
+  nhan: string;
+  hoi: string;
+  xong: string;
+  chinh?: boolean;
+}) {
   const mut = useApiAction<void>({
     method: 'POST',
     path: () => `/chuyen-tuyen/${props.id}/${props.viec}`,
@@ -15,7 +23,7 @@ function Nut(props: { id: number; viec: string; nhan: string; hoi: string; xong:
   });
   return (
     <Popconfirm title={props.hoi} okText="Đồng ý" cancelText="Không" onConfirm={() => mut.mutate()}>
-      <Button type="link" loading={mut.isPending}>
+      <Button type={props.chinh ? 'primary' : 'link'} loading={mut.isPending}>
         {props.nhan}
       </Button>
     </Popconfirm>
@@ -54,7 +62,7 @@ function GhiKetQua({ id }: { id: number }) {
         <Input.TextArea rows={2} maxLength={400} />
       </Form.Item>
       <Form.Item name="nhomBenh" label="Nhóm bệnh">
-        <Input maxLength={150} />
+        <NhomBenhSelect />
       </Form.Item>
     </FormModal>
   );
@@ -98,17 +106,21 @@ function SuaGiay({ giay }: { giay: GiayChuyen }) {
 export function ThaoTacGiay({ vaiTro, giay }: { vaiTro: Role; giay: GiayChuyen }) {
   const id = giay.ID_GCT;
   const tt = giay.TrangThai;
-  const lamThuTuc = vaiTro === 'VAN_THU' || vaiTro === 'BAC_SI';
+  // Bác sĩ lập giấy và làm thủ tục; chủ nhiệm duyệt
+  const bacSi = vaiTro === 'BAC_SI';
   return (
     <Flex gap={4} wrap>
       {tt === 'CHO_DUYET' && vaiTro === 'CHU_NHIEM' && (
-        <Nut id={id} viec="duyet" nhan="Duyệt" hoi="Duyệt chuyển tuyến?" xong="Đã duyệt" />
+        <Nut id={id} chinh viec="duyet" nhan="Duyệt" hoi="Duyệt chuyển tuyến?" xong="Đã duyệt" />
       )}
-      {tt === 'CHO_DUYET' && vaiTro === 'VAN_THU' && <SuaGiay giay={giay} />}
-      {tt === 'CHO_DUYET' && (
+      {tt === 'CHO_DUYET' && bacSi && <SuaGiay giay={giay} />}
+      {tt === 'CHO_DUYET' && vaiTro === 'CHU_NHIEM' && (
+        <Nut id={id} viec="huy" nhan="Không duyệt" hoi="Không duyệt giấy này?" xong="Đã từ chối" />
+      )}
+      {tt === 'CHO_DUYET' && bacSi && (
         <Nut id={id} viec="huy" nhan="Hủy giấy" hoi="Hủy giấy này?" xong="Đã hủy giấy" />
       )}
-      {tt === 'DA_DUYET' && lamThuTuc && (
+      {tt === 'DA_DUYET' && bacSi && (
         <Nut
           id={id}
           viec="da-chuyen"
@@ -117,7 +129,7 @@ export function ThaoTacGiay({ vaiTro, giay }: { vaiTro: Role; giay: GiayChuyen }
           xong="Đã ghi nhận chuyển đi"
         />
       )}
-      {tt === 'DA_CHUYEN' && lamThuTuc && <GhiKetQua id={id} />}
+      {tt === 'DA_CHUYEN' && bacSi && <GhiKetQua id={id} />}
     </Flex>
   );
 }

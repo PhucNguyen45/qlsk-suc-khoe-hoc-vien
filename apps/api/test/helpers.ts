@@ -43,9 +43,22 @@ export async function taoDotKham(app: INestApplication): Promise<number> {
   return body.idDk;
 }
 
+/** Đợt đã gửi lịch và đã bắt đầu khám: chỉ đợt này mới lập được phiếu. */
+export async function dotDangKham(app: INestApplication): Promise<number> {
+  const idDk = await taoDotKham(app);
+  const vanThu = await login(app, 'vanthu');
+  await must(
+    vanThu
+      .post(`/api/dot-kham/${idDk}/gui-lich`)
+      .send({ lich: [{ idTd: 1, ngayGioKham: '2027-02-02T01:00:00.000Z' }] }),
+  );
+  await must(vanThu.post(`/api/dot-kham/${idDk}/bat-dau`));
+  return idDk;
+}
+
 /** Phiếu của một học viên trong một đợt mới, trạng thái DANG_KHAM. */
 export async function taoPhieu(app: INestApplication, idHv = 1): Promise<number> {
-  const idDk = await taoDotKham(app);
+  const idDk = await dotDangKham(app);
   const bacSi = await login(app, 'bacsi');
   const body = await must(
     bacSi.post('/api/phieu-kham').send({ idHv, idDk, ngayKham: '2027-02-01' }),

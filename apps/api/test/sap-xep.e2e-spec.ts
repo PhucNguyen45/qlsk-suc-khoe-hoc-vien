@@ -36,7 +36,7 @@ const BANG: [string, string, string[]][] = [
     ],
   ],
   [
-    'vanthu',
+    'bacsi',
     '/api/chuyen-tuyen',
     ['SoGiay', 'HoTen', 'NgayViet', 'NoiChuyenDen', 'LyDoChuyen', 'TrangThai'],
   ],

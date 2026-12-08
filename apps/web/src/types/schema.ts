@@ -146,6 +146,7 @@ export interface BaoCaoTongHop {
   dot: { TenDot: string; NgayBatDau: string; NgayKetThuc: string };
   donVi: (Record<`Loai${1 | 2 | 3 | 4 | 5 | 6}`, number> & {
     TenTieuDoan: string;
+    TenDaiDoi: string | null;
     TenDonVi: string;
     TongQS: number;
     DaKham: number;
@@ -155,6 +156,7 @@ export interface BaoCaoTongHop {
   giayChuyen: number;
   ketQuaTuyenTren: number;
   nhomBenh: { NhomBenh: string; So: number }[];
+  duyet: { HoTen: string; ThoiDiem: string } | null;
 }
 
 export interface PhieuKham {
@@ -208,6 +210,11 @@ export interface PhieuKhamChiTiet extends PhieuKhamRow {
 
 // GET /luot-kham
 export interface LuotKham {
+  TenDonVi?: string;
+  NhietDo?: number | null;
+  Mach?: number | null;
+  HuyetAp?: string | null;
+  SoGiayChuyen?: number;
   ID_LK: number;
   ID_HV: number;
   HoTen: string;
@@ -225,6 +232,13 @@ export interface LuotKham {
 // GET /don-thuoc
 export interface DonThuoc {
   ID_DT: number;
+  ID_LK: number | null;
+  ID_BA: number | null;
+  HoTen: string;
+  CapBac: string | null;
+  DiUng: string | null;
+  TenDonVi: string;
+  ChanDoan: string | null;
   NgayKe: string;
   GhiChu: string | null;
   TenBacSi: string | null;
@@ -368,4 +382,39 @@ export interface CanhBao {
     ThucTe: number;
     Cham: boolean;
   }[];
+}
+
+// GET /hoc-vien/:id/tien-su
+export interface TienSuBenh {
+  luotKham: {
+    ID_LK: number;
+    ThoiDiem: string;
+    ChanDoan: string | null;
+    Thuoc: string | null;
+  }[];
+  benhAn: {
+    ID_BA: number;
+    NgayVaoVien: string;
+    ChanDoanVaoVien: string | null;
+    ChanDoanRaVien: string | null;
+    TrangThai: TrangThaiBenhAn;
+  }[];
+  phieu: { NgayKham: string; LoaiSucKhoe: number; KetLuan: string | null } | null;
+  phieuCu: { ID_PK: number; NgayKham: string; LoaiSucKhoe: number; KetLuan: string | null }[];
+  giayChuyen: {
+    SoGiay: string;
+    NgayViet: string;
+    NoiChuyenDen: string;
+    LyDoChuyen: string;
+    TrangThai: TrangThaiGiay;
+  }[];
+}
+
+// GET /yeu-cau/theo-doi
+export interface HocVienTheoDoi {
+  Loai: 'THEO_DOI' | 'TUYEN_TREN';
+  HoTen: string;
+  NoiDung: string;
+  LoiDan: string | null;
+  Ngay: string;
 }

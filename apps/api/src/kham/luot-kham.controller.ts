@@ -10,6 +10,7 @@ import type { SessionUser } from '../db/session';
 export class LuotKhamController {
   constructor(private readonly svc: LuotKhamService) {}
 
+  @Roles('BAC_SI', 'CHU_NHIEM') // chủ nhiệm: chỉ xem (M06)
   @Get()
   list(@CurrentUser() user: SessionUser, @Query() query: LuotKhamQuery) {
     return this.svc.list(user, query);

@@ -1,44 +1,66 @@
 import { Col, Row } from 'antd';
-import { AuditOutlined, HeartOutlined, MedicineBoxOutlined } from '@ant-design/icons';
+import { AlertOutlined, AuditOutlined, ProfileOutlined, SendOutlined } from '@ant-design/icons';
+import { useQuery } from '@tanstack/react-query';
 import { useNavigate } from 'react-router-dom';
+import { api } from '../../api/client';
 import { StatCard } from '../../components/StatCard';
 import { useList } from '../../hooks/useList';
-import type { BaoCaoLoaiSucKhoe, BaoCaoNhomBenh, PhieuKham } from '../../types/schema';
+import type { CaDieuTri, CanhBao, GiayChuyen, PhieuKham } from '../../types/schema';
 import { BieuDoChuNhiem } from './BieuDoCongViec';
 
+/** Chỉ để xem: bấm thẻ để sang đúng trang xử lý. */
 export function ChuNhiemTongQuan() {
   const navigate = useNavigate();
-  const choDuyet = useList<PhieuKham>('cho-duyet', '/phieu-kham/cho-duyet');
-  const loai = useList<BaoCaoLoaiSucKhoe>('bc-loai', '/bao-cao/loai-suc-khoe');
-  const nhom = useList<BaoCaoNhomBenh>('bc-nhom', '/bao-cao/nhom-benh');
+  const phieu = useList<PhieuKham>('cho-duyet', '/phieu-kham/cho-duyet');
+  const giay = useList<GiayChuyen>('chuyen-tuyen', '/chuyen-tuyen?trangThai=CHO_DUYET&size=100');
+  const ca = useList<CaDieuTri>('ca-dieu-tri', '/bao-cao/ca-dieu-tri');
+  const canhBao = useQuery({ queryKey: ['canh-bao'], queryFn: () => api<CanhBao>('/canh-bao') });
+  const quaHan = canhBao.data?.quaHan?.length;
+
+  const the = [
+    {
+      label: 'Phiếu khám chờ duyệt',
+      value: phieu.data?.length,
+      den: '/phieu-kham',
+      icon: <AuditOutlined />,
+      gap: true,
+    },
+    {
+      label: 'Giấy chuyển tuyến chờ duyệt',
+      value: giay.data?.length,
+      den: '/chuyen-tuyen',
+      icon: <SendOutlined />,
+      gap: true,
+    },
+    {
+      label: 'Yêu cầu quá hạn tiếp nhận',
+      value: quaHan,
+      den: '/canh-bao',
+      icon: <AlertOutlined />,
+      gap: true,
+    },
+    {
+      label: 'Ca đang điều trị',
+      value: ca.data?.length,
+      den: '/benh-an',
+      icon: <ProfileOutlined />,
+      gap: false,
+    },
+  ];
 
   return (
     <Row gutter={[16, 16]}>
-      <Col xs={24} md={8}>
-        <StatCard
-          label="Phiếu chờ duyệt"
-          value={choDuyet.data?.length}
-          attention={!!choDuyet.data?.length}
-          icon={<AuditOutlined />}
-          onClick={() => navigate('/duyet')}
-        />
-      </Col>
-      <Col xs={24} md={8}>
-        <StatCard
-          label="Phiếu đã phân loại"
-          value={loai.data?.reduce((s, r) => s + r.SoHocVien, 0)}
-          icon={<HeartOutlined />}
-          onClick={() => navigate('/bao-cao')}
-        />
-      </Col>
-      <Col xs={24} md={8}>
-        <StatCard
-          label="Lượt khám"
-          value={nhom.data?.reduce((s, r) => s + r.SoLuotKham, 0)}
-          icon={<MedicineBoxOutlined />}
-          onClick={() => navigate('/bao-cao')}
-        />
-      </Col>
+      {the.map((t) => (
+        <Col key={t.label} xs={24} md={12} xl={6}>
+          <StatCard
+            label={t.label}
+            value={t.value}
+            attention={t.gap && !!t.value}
+            icon={t.icon}
+            onClick={() => navigate(t.den)}
+          />
+        </Col>
+      ))}
       <BieuDoChuNhiem />
     </Row>
   );

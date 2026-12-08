@@ -1,22 +1,20 @@
 import { useState } from 'react';
-import { Button, Segmented } from 'antd';
+import { Button, Segmented, Tag } from 'antd';
 import type { ColumnsType } from 'antd/es/table';
 import { QueryTable } from '../../components/QueryTable';
 import { StatusTag } from '../../components/StatusTag';
-import { useAuth } from '../../auth/useAuth';
 import { formatDateTime } from '../../format';
 import { MUC_DO, TRANG_THAI_YEU_CAU, toOptions } from '../../labels';
 import type { VTdYeuCau } from '../../types/schema';
 import { ChiTietYeuCau } from './ChiTietYeuCau';
 import { CreateYeuCau } from './CreateYeuCau';
+import { hanTiepNhan } from './hanTiepNhan';
 import { ThaoTacYeuCau } from './ThaoTacYeuCau';
 
 const TAT_CA = '';
 
-// Dùng cho quân y tiểu đoàn (v_TD_YeuCau) và bác sĩ (hàng đợi)
+// Quân y tiểu đoàn lập và theo dõi yêu cầu khám (v_TD_YeuCau)
 export function YeuCauPage({ title = 'Yêu cầu khám' }: { title?: string }) {
-  const { user } = useAuth();
-  const quanYTd = user?.vaiTro === 'QUAN_Y_TD';
   const [trangThai, setTrangThai] = useState<string>(TAT_CA);
   const [dangXem, setDangXem] = useState<number | null>(null);
 
@@ -39,10 +37,20 @@ export function YeuCauPage({ title = 'Yêu cầu khám' }: { title?: string }) {
       render: (v) => <StatusTag map={TRANG_THAI_YEU_CAU} value={v} />,
     },
     {
+      title: 'Hạn tiếp nhận',
+      render: (_, r) => {
+        if (r.TrangThai !== 'DA_GUI') return '—';
+        const han = hanTiepNhan(r.NgayTao, r.MucDo);
+        return han < new Date() ? (
+          <Tag color="red">Quá hạn</Tag>
+        ) : (
+          formatDateTime(han.toISOString())
+        );
+      },
+    },
+    {
       title: 'Thao tác',
-      render: (_, r) => (
-        <ThaoTacYeuCau yeuCau={r} quanYTd={quanYTd} onXem={() => setDangXem(r.ID_YC)} />
-      ),
+      render: (_, r) => <ThaoTacYeuCau yeuCau={r} onXem={() => setDangXem(r.ID_YC)} />,
     },
   ];
 
@@ -65,9 +73,9 @@ export function YeuCauPage({ title = 'Yêu cầu khám' }: { title?: string }) {
         columns={columns}
         rowKey="ID_YC"
         emptyText="Không có yêu cầu nào"
-        toolbar={quanYTd ? <CreateYeuCau /> : undefined}
+        toolbar={<CreateYeuCau />}
       />
-      <ChiTietYeuCau idYc={dangXem} quanYTd={quanYTd} onClose={() => setDangXem(null)} />
+      <ChiTietYeuCau idYc={dangXem} onClose={() => setDangXem(null)} />
     </>
   );
 }

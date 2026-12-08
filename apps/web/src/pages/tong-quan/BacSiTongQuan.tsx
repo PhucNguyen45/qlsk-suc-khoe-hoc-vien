@@ -1,21 +1,26 @@
-import { Card, Col, Empty, Flex, Row, Typography } from 'antd';
+import { Alert, Card, Col, Empty, Flex, Row, Typography } from 'antd';
 import {
   ClockCircleOutlined,
   FileDoneOutlined,
   MedicineBoxOutlined,
   ProfileOutlined,
 } from '@ant-design/icons';
+import { useQuery } from '@tanstack/react-query';
 import { useNavigate } from 'react-router-dom';
+import { api } from '../../api/client';
 import { StatCard } from '../../components/StatCard';
 import { StatusTag } from '../../components/StatusTag';
-import { formatDateTime } from '../../format';
+import { formatDate, formatDateTime } from '../../format';
 import { useList } from '../../hooks/useList';
-import { MUC_DO, TRANG_THAI_YEU_CAU } from '../../labels';
-import type { BenhAn, PhieuKhamRow, VTdYeuCau } from '../../types/schema';
+import { MUC_DO, TRANG_THAI_DOT, TRANG_THAI_YEU_CAU } from '../../labels';
+import type { BenhAn, CanhBao, DotKham, PhieuKhamRow, VTdYeuCau } from '../../types/schema';
 
 /** Chỉ để xem: mọi thao tác khám nằm ở mục Khám bệnh. */
 export function BacSiTongQuan() {
   const navigate = useNavigate();
+  const canhBao = useQuery({ queryKey: ['canh-bao'], queryFn: () => api<CanhBao>('/canh-bao') });
+  const dotKham = useList<DotKham>('dot-kham', '/dot-kham');
+  const dotSapToi = dotKham.data?.filter((d) => ['DA_GUI', 'DANG_KHAM'].includes(d.TrangThai));
   const yeuCau = useList<VTdYeuCau>('yeu-cau', '/yeu-cau?size=100');
   const benhAn = useList<BenhAn>('benh-an', '/benh-an?trangThai=DANG_DIEU_TRI&size=100');
   const phieu = useList<PhieuKhamRow>('phieu-kham', '/phieu-kham?size=100');
@@ -32,6 +37,16 @@ export function BacSiTongQuan() {
 
   return (
     <Row gutter={[16, 16]}>
+      {/* Giám sát dịch (mục 6.4): nhiều ca cùng nhóm bệnh ở một tiểu đoàn */}
+      {canhBao.data?.cumBenh?.map((c) => (
+        <Col key={`${c.TenTieuDoan}-${c.NhomBenh}`} span={24}>
+          <Alert
+            type="error"
+            showIcon
+            title={`${c.TenTieuDoan}: ${c.SoCa} học viên mắc "${c.NhomBenh}" trong 3 ngày`}
+          />
+        </Col>
+      ))}
       <Col xs={24} sm={12} xl={6}>
         <StatCard
           label="Chờ tiếp nhận"
@@ -80,6 +95,25 @@ export function BacSiTongQuan() {
                   <StatusTag map={MUC_DO} value={y.MucDo} />
                   <StatusTag map={TRANG_THAI_YEU_CAU} value={y.TrangThai} />
                 </Flex>
+              </Flex>
+            ))}
+          </Flex>
+        </Card>
+      </Col>
+      <Col span={24}>
+        <Card title="Đợt khám định kỳ">
+          {dotSapToi?.length === 0 && <Empty description="Chưa có đợt khám nào được gửi lịch" />}
+          <Flex vertical gap={12}>
+            {dotSapToi?.map((d) => (
+              <Flex key={d.ID_DK} justify="space-between" align="center" wrap gap={8}>
+                <div>
+                  <Typography.Text strong>{d.TenDot}</Typography.Text>
+                  <br />
+                  <Typography.Text type="secondary">
+                    {formatDate(d.NgayBatDau)} đến {formatDate(d.NgayKetThuc)}
+                  </Typography.Text>
+                </div>
+                <StatusTag map={TRANG_THAI_DOT} value={d.TrangThai} />
               </Flex>
             ))}
           </Flex>

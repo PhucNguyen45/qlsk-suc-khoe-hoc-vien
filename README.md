@@ -59,7 +59,7 @@ Dự án nghiên cứu, phân tích và thiết kế một hệ thống thông t
 | Docker Compose | ✅ | Service `mssql` và `mssql-init` (chạy migration); không cần shell trên máy Windows |
 | API NestJS (`apps/api`) | ✅ | Auth, phạm vi tiểu đoàn, khám, bệnh án, chuyển tuyến, cảnh báo, nhật ký; có test e2e |
 | Web React (`apps/web`) | ✅ | Tổng quan theo vai trò, khám, bệnh án, chuyển tuyến, in phiếu và giấy chuyển, cảnh báo, báo cáo, duyệt |
-| Kiểm thử tự động | 🟡 | Jest e2e (API): 82/82 đạt. Vitest (web): 29/29 đạt. Chưa có kịch bản trình duyệt trong repo |
+| Kiểm thử tự động | 🟡 | Jest e2e (API): 101/101 đạt. Vitest (web): 61/61 đạt. Chưa có kịch bản trình duyệt trong repo |
 
 Bảng đối chiếu 16 mô đun với báo cáo nằm ở Bảng 5.2; README này không tuyên bố mô đun nào hoàn thành khi chưa chạy được.
 
@@ -327,10 +327,13 @@ Khi chạy `npm run dev`, màn đăng nhập có nút **đăng nhập nhanh** ch
 ## Giao diện
 
 - **Tổng quan** theo vai trò là trang đầu tiên và chỉ để xem: số việc đang chờ (thẻ viền vàng), danh sách hoặc biểu đồ; bấm vào thẻ để sang trang làm việc.
-- **Văn thư** (theo Bảng 4.4 của báo cáo): Đợt khám (lập, sửa đợt nháp, gửi lịch, theo dõi tiểu đoàn xác nhận, đổi giờ, in thông báo MB01, bắt đầu và đóng đợt); Chuyển tuyến (lập, sửa và hủy giấy chờ duyệt, làm thủ tục, ghi kết quả, in); In phiếu khám; Học viên (thêm, sửa hồ sơ; CCCD chỉ hiện 4 số cuối; mỗi lần mở hồ sơ ghi nhật ký); Báo cáo (in báo cáo tổng hợp MB10; ca đang điều trị không kèm họ tên).
+- **Văn thư** (không còn phần chuyển tuyến): Đợt khám (lập, sửa đợt nháp, gửi lịch, theo dõi tiểu đoàn xác nhận, đổi giờ, in thông báo MB01, bắt đầu và đóng đợt); In phiếu khám; Học viên (thêm, sửa hồ sơ; CCCD chỉ hiện 4 số cuối; mỗi lần mở hồ sơ ghi nhật ký); Báo cáo (in báo cáo tổng hợp MB10; ca đang điều trị không kèm họ tên).
 - **Danh sách** có tìm kiếm, lọc theo trạng thái, nút tải lại; bấm tiêu đề cột để sắp tăng, bấm lần nữa để sắp giảm (bảng phân trang sắp trên toàn bộ dữ liệu). Bấm tên học viên để mở ngăn chi tiết: hồ sơ, hoặc yêu cầu khám kèm diễn biến và kết quả (bác sĩ thấy thêm triệu chứng, sinh hiệu).
 - **Thao tác** chỉ hiện nút hợp lệ với trạng thái hiện tại; khóa tài khoản và xác nhận lịch phải bấm xác nhận lần nữa.
-- **Khám bệnh (bác sĩ):** mục riêng trên menu, chọn học viên bên trái rồi làm ba bước bên phải: tiếp nhận, khám, xử trí và trả kết quả (kê đơn, lập bệnh án, chuyển tuyến ngay tại đó); dị ứng được cảnh báo trong ca và trên đơn.
+- **Bác sĩ** (theo Bảng 4.4): **Khám bệnh** là nơi làm mọi việc của một ca: tiếp nhận, khám có xem tiền sử bệnh, rồi chọn cho về (kê đơn), nhập viện (lập bệnh án, diễn biến, y lệnh) hoặc chuyển tuyến (lập giấy, xem trạng thái duyệt), cuối cùng trả kết quả về tiểu đoàn. Đơn thuốc in được theo mẫu MB07; lời dặn trên đơn được lấy sẵn sang phần gửi tiểu đoàn. Phiếu khám đã duyệt bác sĩ không sửa được. Nhóm bệnh chọn từ danh sách. **Sổ khám** chỉ tra cứu; **Bệnh án** theo dõi người đang nằm; **Chuyển tuyến** là của riêng bác sĩ (lập, sửa, hủy, in, ghi đã chuyển đi và kết quả tuyến trên); **Khám định kỳ** lập phiếu trong đợt đang khám (đánh dấu huyết áp từ 140/90); **Cảnh báo** gồm yêu cầu quá hạn (mở thẳng ca khám), chỉ số bất thường và nhóm bệnh đang tăng.
+- **Chủ nhiệm quân y** (theo Bảng 4.4): duyệt phiếu ở **Phiếu khám** (mở sẵn phiếu chờ duyệt); duyệt giấy ở **Chuyển tuyến** sau khi mở hồ sơ xem lý do và tiền sử; duyệt báo cáo của đợt đã đóng (ghi trong nhật ký vì CSDL không có bảng báo cáo); xem Đợt khám, Sổ khám, Bệnh án, Cảnh báo.
+- **Quân y tiểu đoàn** (theo Bảng 4.4, chỉ trong tiểu đoàn mình): xác nhận lịch (đánh dấu quá hạn); lập yêu cầu khám theo mẫu MB04, thấy hạn tiếp nhận, bổ sung khi bị trả lại; xem kết quả tóm tắt và danh sách học viên cần theo dõi (gồm lời dặn từ tuyến trên); xem quân số.
+- **Tiền sử bệnh:** bác sĩ chỉ xem được người đang được khám, điều trị (API cưỡng chế), ngay trong ca khám; chủ nhiệm tra được mọi học viên, mở bệnh án và xem cả chuyển tuyến, các kỳ khám trước; quân y tiểu đoàn chỉ xem kết quả tóm tắt của người trong đơn vị; văn thư chỉ xem hồ sơ hành chính. Mỗi lần xem ghi nhật ký.
 - **Phiếu khám đợt:** bác sĩ nhập thể lực (tự tính BMI), chỉ tiêu, điểm chuyên khoa, rồi gửi duyệt với loại sức khỏe gợi ý theo điểm kém nhất. Chủ nhiệm mở phiếu xem kết quả trước khi duyệt; phiếu đã duyệt chỉ sửa được khi nêu lý do.
 - **Bệnh án / chuyển tuyến / cảnh báo:** có màn hình bệnh án và diễn biến điều trị, lập/cập nhật giấy chuyển tuyến, và trang cảnh báo phục vụ theo dõi.
 - **Thanh bên** thu gọn bằng nút cạnh logo; khi đã thu gọn, bấm vào logo để mở lại.
@@ -339,8 +342,8 @@ Khi chạy `npm run dev`, màn đăng nhập có nút **đăng nhập nhanh** ch
 
 | Bộ test | Lệnh | Trạng thái |
 |---|---|---|
-| Jest e2e (API) | `cd apps/api && npm test` | 82/82 đạt. Cần CSDL đang chạy |
-| Vitest (web) | `cd apps/web && npm test` | 29/29 đạt |
+| Jest e2e (API) | `cd apps/api && npm test` | 101/101 đạt. Cần CSDL đang chạy |
+| Vitest (web) | `cd apps/web && npm test` | 61/61 đạt |
 | Kịch bản trình duyệt | — | Chưa có trong repo |
 
 > Test e2e **ghi dữ liệu thật** (đợt khám, phiếu, yêu cầu, tài khoản) vào CSDL đang cấu hình. Muốn giữ CSDL demo sạch thì trỏ `DB_*` sang một SQL Server khác trước khi chạy.
@@ -389,7 +392,7 @@ Kế hoạch chi tiết nằm ở [`docs/superpowers/plans/2026-12-07-qlsk-demo.
 | Web | 13 | Khung Vite, đăng nhập, layout theo vai trò | ✅ |
 | Web | 14 | Màn hình văn thư, quân y tiểu đoàn | ✅ |
 | Web | 15 | Màn hình bác sĩ, chủ nhiệm, quản trị | ✅ |
-| Test | — | Jest e2e (API), Vitest (web) | ✅ 82/82, 29/29 |
+| Test | — | Jest e2e (API), Vitest (web) | ✅ 101/101, 61/61 |
 | E2E | 16 | Playwright cho kịch bản demo | ⬜ |
 
 Thứ tự ưu tiên theo báo cáo: M01 + M05 trước, sau đó M02/M03/M06/M09, rồi báo cáo và quản trị.

@@ -1,4 +1,6 @@
+import { Tag } from 'antd';
 import type { ColumnsType } from 'antd/es/table';
+import dayjs from 'dayjs';
 import { QueryTable } from '../components/QueryTable';
 import { StatusTag } from '../components/StatusTag';
 import { formatDate, formatDateTime } from '../format';
@@ -16,7 +18,18 @@ const columns: ColumnsType<VTdLichDotKham> = [
     render: (v) => <StatusTag map={XAC_NHAN_LICH} value={v} />,
     ...locCot<VTdLichDotKham>(XAC_NHAN_LICH, 'TrangThaiXacNhan'),
   },
-  { title: 'Hạn xác nhận', dataIndex: 'ThoiHanXacNhan', render: formatDate },
+  {
+    title: 'Hạn xác nhận',
+    dataIndex: 'ThoiHanXacNhan',
+    render: (v: string | null, r) => (
+      <>
+        {formatDate(v)}{' '}
+        {r.TrangThaiXacNhan === 'CHO_XAC_NHAN' &&
+          v &&
+          v.slice(0, 10) < dayjs().format('YYYY-MM-DD') && <Tag color="red">Quá hạn</Tag>}
+      </>
+    ),
+  },
   {
     title: 'Thao tác',
     render: (_, r) =>

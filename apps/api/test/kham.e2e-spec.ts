@@ -2,7 +2,7 @@
 import type { INestApplication } from '@nestjs/common';
 import type { ConnectionPool } from 'mssql';
 import { DB_POOL } from '../src/db/db.module';
-import { login, must, startApp, taoDotKham, taoLuotKham, taoPhieu, taoYeuCau } from './helpers';
+import { dotDangKham, login, must, startApp, taoLuotKham, taoPhieu, taoYeuCau } from './helpers';
 
 let app: INestApplication;
 beforeAll(async () => {
@@ -68,7 +68,7 @@ describe('Phiếu khám', () => {
   });
 
   it('lập trùng phiếu trong một đợt: 409 kèm thông báo rõ', async () => {
-    const idDk = await taoDotKham(app);
+    const idDk = await dotDangKham(app);
     const bacSi = await login(app, 'bacsi');
     await must(bacSi.post('/api/phieu-kham').send({ idHv: 1, idDk, ngayKham: '2027-02-01' }));
     const res = await bacSi.post('/api/phieu-kham').send({ idHv: 1, idDk, ngayKham: '2027-02-01' });

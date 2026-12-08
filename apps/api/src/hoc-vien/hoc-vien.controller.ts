@@ -30,6 +30,22 @@ export class HocVienController {
     return this.svc.detail(user, id);
   }
 
+  // Tiền sử khám chữa bệnh: chỉ người làm chuyên môn xem
+  @Roles('BAC_SI', 'CHU_NHIEM')
+  @GhiNhatKy('XEM', 'TIEN_SU')
+  @Get(':id/tien-su')
+  tienSu(@CurrentUser() user: SessionUser, @IdParam() id: number) {
+    return this.svc.tienSu(user, id);
+  }
+
+  // Quân y tiểu đoàn chỉ được đọc kết quả tóm tắt, không đọc hồ sơ bệnh (K2)
+  @Roles('QUAN_Y_TD')
+  @GhiNhatKy('XEM', 'KET_QUA_TOM_TAT')
+  @Get(':id/ket-qua-tom-tat')
+  ketQuaTomTat(@CurrentUser() user: SessionUser, @IdParam() id: number) {
+    return this.svc.ketQuaTomTat(user, id);
+  }
+
   @Roles('VAN_THU')
   @GhiNhatKy('THEM', 'HOC_VIEN')
   @Post()

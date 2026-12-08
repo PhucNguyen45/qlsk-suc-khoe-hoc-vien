@@ -118,7 +118,7 @@ export function KeDon(props: {
           </>
         )}
       </Form.List>
-      <Form.Item name="ghiChu" label="Lời dặn" style={{ marginTop: 16 }}>
+      <Form.Item name="ghiChu" label="Lời dặn trên đơn" style={{ marginTop: 16 }}>
         <Input.TextArea rows={2} maxLength={500} />
       </Form.Item>
     </FormModal>

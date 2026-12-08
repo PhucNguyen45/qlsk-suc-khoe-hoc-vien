@@ -1,12 +1,13 @@
 import { useState } from 'react';
 import { Card, Col, Empty, Flex, Row, Segmented, Skeleton, Tag, Typography } from 'antd';
 import { useQuery } from '@tanstack/react-query';
+import { useSearchParams } from 'react-router-dom';
 import { api } from '../../api/client';
 import { PageHeader } from '../../components/PageHeader';
 import { formatDateTime } from '../../format';
 import type { TrangThaiYeuCau, VTdYeuCau } from '../../types/schema';
 import { CreateLuotKham } from '../luot-kham/CreateLuotKham';
-import { CaKham } from './CaKham';
+import { CaKham, CaTrucTiep } from './CaKham';
 
 // Cách gọi theo việc bác sĩ phải làm tiếp
 const VIEC: Partial<Record<TrangThaiYeuCau, { text: string; color: string }>> = {
@@ -20,6 +21,15 @@ const VIEC: Partial<Record<TrangThaiYeuCau, { text: string; color: string }>> = 
 export function KhamBenhPage() {
   const [tab, setTab] = useState<'cho' | 'xong'>('cho');
   const [chon, setChon] = useState<number | null>(null);
+  // ?lk=: lượt khám không qua yêu cầu đang mở (vừa ghi, hoặc mở lại từ sổ khám)
+  const [params, setParams] = useSearchParams();
+  const idLk = Number(params.get('lk')) || null;
+  // ?yc=: mở đúng ca được dẫn tới từ trang Cảnh báo
+  const idYcDan = Number(params.get('yc')) || null;
+  const moCa = (idYc: number | null) => {
+    setParams({}, { replace: true });
+    setChon(idYc);
+  };
   const q = useQuery({
     queryKey: ['yeu-cau', '/yeu-cau?size=100'],
     queryFn: () => api<VTdYeuCau[]>('/yeu-cau?size=100'),
@@ -30,14 +40,19 @@ export function KhamBenhPage() {
   const xong = q.data?.filter((y) => y.TrangThai === 'DA_CO_KET_QUA').reverse();
   const ds = (tab === 'cho' ? cho : xong) ?? [];
   // Ca vừa khám xong vẫn mở để xem lại, dù đã rời danh sách chờ
-  const idYc = chon ?? ds[0]?.ID_YC ?? null;
+  const idYc = chon ?? idYcDan ?? ds[0]?.ID_YC ?? null;
 
   return (
     <>
       <PageHeader
         title="Khám bệnh"
         subtitle="Chọn học viên bên trái, làm lần lượt các bước bên phải"
-        extra={<CreateLuotKham nhan="Khám không qua yêu cầu" />}
+        extra={
+          <CreateLuotKham
+            nhan="Khám không qua yêu cầu"
+            onCreated={(id) => setParams({ lk: String(id) })}
+          />
+        }
       />
       <Row gutter={[16, 16]} align="top">
         <Col xs={24} lg={8} xl={7}>
@@ -47,7 +62,7 @@ export function KhamBenhPage() {
               value={tab}
               onChange={(v) => {
                 setTab(v);
-                setChon(null);
+                moCa(null);
               }}
               options={[
                 { value: 'cho', label: `Cần khám (${cho?.length ?? 0})` },
@@ -64,8 +79,8 @@ export function KhamBenhPage() {
                 <button
                   key={y.ID_YC}
                   type="button"
-                  className={y.ID_YC === idYc ? 'ca-kham dang-chon' : 'ca-kham'}
-                  onClick={() => setChon(y.ID_YC)}
+                  className={!idLk && y.ID_YC === idYc ? 'ca-kham dang-chon' : 'ca-kham'}
+                  onClick={() => moCa(y.ID_YC)}
                 >
                   <Flex justify="space-between" align="center" gap={8}>
                     <Typography.Text strong>{y.HoTen}</Typography.Text>
@@ -81,7 +96,9 @@ export function KhamBenhPage() {
           </Card>
         </Col>
         <Col xs={24} lg={16} xl={17}>
-          {idYc === null ? (
+          {idLk ? (
+            <CaTrucTiep key={`lk-${idLk}`} idLk={idLk} />
+          ) : idYc === null ? (
             <Card>
               <Empty description="Chưa chọn học viên" />
             </Card>

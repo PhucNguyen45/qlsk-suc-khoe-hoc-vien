@@ -464,14 +464,14 @@ INSERT INTO dbo.GIAY_CHUYEN_TUYEN (SoGiay, ID_HV, ID_LK, ID_BA, NgayViet, NoiChu
     TinhTrangHienTai, PhuongTien, ID_BS_DeNghi, ID_CN_Duyet, ID_NguoiLap, TrangThai)
 SELECT CONCAT('TAM-', g.n), b.ID_HV, b.ID_LK_MoDau, b.ID_BA,
        CAST(DATEADD(hour, g.sau, b.NgayVaoVien) AS DATE), g.noi, g.lyDo, g.tinhTrang, g.phuongTien,
-       @bs, CASE WHEN g.tt NOT IN ('CHO_DUYET', 'HUY') THEN @cn END, @vt, g.tt
+       @bs, CASE WHEN g.tt NOT IN ('CHO_DUYET', 'HUY') THEN @cn END, @bs, g.tt
 FROM @g AS g JOIN dbo.BENH_AN AS b ON b.ID_HV = g.n
 ORDER BY DATEADD(hour, g.sau, b.NgayVaoVien);
 
 UPDATE dbo.GIAY_CHUYEN_TUYEN SET SoGiay = CONCAT('CT-', YEAR(NgayViet), '-', ID_GCT);
 
 INSERT INTO @nk
-SELECT DATEADD(hour, g.sau, b.NgayVaoVien), @vt, N'THEM', N'GIAY_CHUYEN_TUYEN', c.ID_GCT, NULL, g.noi
+SELECT DATEADD(hour, g.sau, b.NgayVaoVien), @bs, N'THEM', N'GIAY_CHUYEN_TUYEN', c.ID_GCT, NULL, g.noi
 FROM @g AS g
 JOIN dbo.BENH_AN AS b ON b.ID_HV = g.n
 JOIN dbo.GIAY_CHUYEN_TUYEN AS c ON c.ID_BA = b.ID_BA;

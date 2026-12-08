@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { Button, Segmented } from 'antd';
+import { Button, Flex, Segmented } from 'antd';
 import type { ColumnsType } from 'antd/es/table';
 import { Link, useNavigate } from 'react-router-dom';
 import { useAuth } from '../../auth/useAuth';
@@ -9,6 +9,7 @@ import { formatDate } from '../../format';
 import { TRANG_THAI_PHIEU, toOptions } from '../../labels';
 import type { PhieuKhamRow } from '../../types/schema';
 import { CreatePhieu } from './CreatePhieu';
+import { DuyetPhieu } from './DuyetPhieu';
 
 const TAT_CA = '';
 
@@ -17,7 +18,9 @@ export function PhieuKhamPage() {
   const navigate = useNavigate();
   const bacSi = user?.vaiTro === 'BAC_SI';
   const vanThu = user?.vaiTro === 'VAN_THU';
-  const [trangThai, setTrangThai] = useState<string>(TAT_CA);
+  const chuNhiem = user?.vaiTro === 'CHU_NHIEM';
+  // Chủ nhiệm vào trang là để duyệt nên mở sẵn phiếu đang chờ
+  const [trangThai, setTrangThai] = useState<string>(chuNhiem ? 'CHO_DUYET' : TAT_CA);
 
   const columns: ColumnsType<PhieuKhamRow> = [
     { title: 'Mã', dataIndex: 'ID_PK' },
@@ -42,13 +45,16 @@ export function PhieuKhamPage() {
     {
       title: 'Thao tác',
       render: (_, r) => (
-        <Button type="link" onClick={() => navigate(`/phieu-kham/${r.ID_PK}`)}>
-          {vanThu
-            ? 'In phiếu'
-            : bacSi && (r.TrangThai === 'DANG_KHAM' || r.TrangThai === 'TRA_LAI')
-              ? 'Nhập kết quả'
-              : 'Xem phiếu'}
-        </Button>
+        <Flex gap={4} wrap>
+          {chuNhiem && r.TrangThai === 'CHO_DUYET' && <DuyetPhieu phieu={r} />}
+          <Button type="link" onClick={() => navigate(`/phieu-kham/${r.ID_PK}`)}>
+            {vanThu
+              ? 'In phiếu'
+              : bacSi && (r.TrangThai === 'DANG_KHAM' || r.TrangThai === 'TRA_LAI')
+                ? 'Nhập kết quả'
+                : 'Xem phiếu'}
+          </Button>
+        </Flex>
       ),
     },
   ];

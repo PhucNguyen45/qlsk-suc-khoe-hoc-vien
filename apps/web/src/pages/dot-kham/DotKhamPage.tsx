@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { Button, Flex, Popconfirm, Typography } from 'antd';
 import type { ColumnsType } from 'antd/es/table';
 import { useApiAction } from '../../api/mutate';
+import { useAuth } from '../../auth/useAuth';
 import { QueryTable } from '../../components/QueryTable';
 import { StatusTag } from '../../components/StatusTag';
 import { formatDate } from '../../format';
@@ -29,6 +30,9 @@ function ChuyenDot(props: { id: number; viec: string; nhan: string; hoi: string 
 }
 
 export function DotKhamPage() {
+  const { user } = useAuth();
+  // Chủ nhiệm xem tiến độ và xác nhận, việc lập và gửi lịch là của văn thư
+  const vanThu = user?.vaiTro === 'VAN_THU';
   const [dangXem, setDangXem] = useState<DotKham | null>(null);
 
   const columns: ColumnsType<DotKham> = [
@@ -84,7 +88,9 @@ export function DotKhamPage() {
       render: (v) => <StatusTag map={TRANG_THAI_DOT} value={v} />,
       ...locCot<DotKham>(TRANG_THAI_DOT, 'TrangThai'),
     },
-    {
+  ];
+  if (vanThu) {
+    columns.push({
       title: 'Thao tác',
       render: (_, r) => (
         <Flex vertical align="flex-start">
@@ -108,19 +114,23 @@ export function DotKhamPage() {
           {r.TrangThai === 'DA_DONG' && '—'}
         </Flex>
       ),
-    },
-  ];
+    });
+  }
 
   return (
     <>
       <QueryTable<DotKham>
         title="Đợt khám"
-        subtitle="Lập đợt, gửi lịch và theo dõi tiểu đoàn xác nhận"
+        subtitle={
+          vanThu
+            ? 'Lập đợt, gửi lịch và theo dõi tiểu đoàn xác nhận'
+            : 'Kế hoạch khám và tiểu đoàn đã xác nhận'
+        }
         queryKey="dot-kham"
         path="/dot-kham"
         columns={columns}
         rowKey="ID_DK"
-        toolbar={<CreateDotKham />}
+        toolbar={vanThu ? <CreateDotKham /> : undefined}
       />
       <ChiTietDot dot={dangXem} onClose={() => setDangXem(null)} />
     </>

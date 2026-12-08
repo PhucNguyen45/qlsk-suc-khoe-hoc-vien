@@ -1,6 +1,7 @@
 import { Drawer, Flex, Form, Skeleton, Table } from 'antd';
 import dayjs from 'dayjs';
 import { useApiAction } from '../../api/mutate';
+import { useAuth } from '../../auth/useAuth';
 import { DateInput } from '../../components/DateInput';
 import { FormModal } from '../../components/FormModal';
 import { PrintSheet } from '../../components/PrintSheet';
@@ -35,7 +36,7 @@ function DoiGio({ lich }: { lich: LichCuaDot }) {
   );
 }
 
-function DanhSachThongBao({ idLich }: { idLich: number }) {
+function DanhSachThongBao({ idLich, gio }: { idLich: number; gio: string }) {
   const ds = useList<{ HoTen: string; CapBac: string | null; TenDonVi: string }>(
     'lich-dot',
     `/dot-kham/lich/${idLich}/danh-sach`,
@@ -49,6 +50,7 @@ function DanhSachThongBao({ idLich }: { idLich: number }) {
           <th>Họ và tên</th>
           <th>Cấp bậc</th>
           <th>Đơn vị</th>
+          <th>Ngày giờ khám</th>
           <th>Xác nhận</th>
         </tr>
       </thead>
@@ -59,6 +61,7 @@ function DanhSachThongBao({ idLich }: { idLich: number }) {
             <td>{h.HoTen}</td>
             <td>{h.CapBac}</td>
             <td>{h.TenDonVi}</td>
+            <td>{formatDateTime(gio)}</td>
             <td />
           </tr>
         ))}
@@ -71,7 +74,13 @@ function DanhSachThongBao({ idLich }: { idLich: number }) {
 function InThongBao({ dot, lich }: { dot: DotKham; lich: LichCuaDot }) {
   return (
     <PrintSheet buttonLabel="In thông báo" buttonType="link">
-      <div>BỆNH XÁ HỌC VIỆN KỸ THUẬT QUÂN SỰ</div>
+      <div style={{ textAlign: 'right' }}>
+        <b>CỘNG HÒA XÃ HỘI CHỦ NGHĨA VIỆT NAM</b>
+        <br />
+        Độc lập - Tự do - Hạnh phúc
+      </div>
+      <div>HỌC VIỆN KỸ THUẬT QUÂN SỰ - BỆNH XÁ</div>
+      <div>Số: ........../TB-BX, ngày ..... tháng ..... năm .....</div>
       <h2>THÔNG BÁO</h2>
       <div style={{ textAlign: 'center' }}>Lịch khám: {dot.TenDot}</div>
       <div>Kính gửi: {lich.TenTieuDoan}</div>
@@ -81,9 +90,10 @@ function InThongBao({ dot, lich }: { dot: DotKham; lich: LichCuaDot }) {
       </div>
       <div>Ngày giờ khám của đơn vị: {formatDateTime(lich.NgayGioKham)}</div>
       <div>Địa điểm: ..............................</div>
+      <div>Nội dung khám: theo danh mục chỉ tiêu của đợt khám</div>
       <div>Hạn xác nhận lịch khám: {formatDate(dot.ThoiHanXacNhan)}</div>
       <b>DANH SÁCH HỌC VIÊN</b>
-      <DanhSachThongBao idLich={lich.ID_LICH} />
+      <DanhSachThongBao idLich={lich.ID_LICH} gio={lich.NgayGioKham} />
       <div>Đề nghị tiểu đoàn thông báo đến học viên, bố trí đúng thời gian.</div>
       <div className="ky">
         <div>Nơi nhận: như trên; lưu văn thư.</div>
@@ -108,6 +118,8 @@ export function ChiTietDot({ dot, onClose }: { dot: DotKham | null; onClose: () 
 }
 
 function BangLich({ dot }: { dot: DotKham }) {
+  const { user } = useAuth();
+  const vanThu = user?.vaiTro === 'VAN_THU';
   const lich = useList<LichCuaDot>('lich-dot', `/dot-kham/${dot.ID_DK}/lich`);
   return (
     <Table<LichCuaDot>
@@ -131,15 +143,19 @@ function BangLich({ dot }: { dot: DotKham }) {
             </>
           ),
         },
-        {
-          title: 'Thao tác',
-          render: (_, r) => (
-            <Flex gap={4} wrap>
-              {dot.TrangThai !== 'DA_DONG' && <DoiGio lich={r} />}
-              <InThongBao dot={dot} lich={r} />
-            </Flex>
-          ),
-        },
+        ...(vanThu
+          ? [
+              {
+                title: 'Thao tác',
+                render: (_: unknown, r: LichCuaDot) => (
+                  <Flex gap={4} wrap>
+                    {dot.TrangThai !== 'DA_DONG' && <DoiGio lich={r} />}
+                    <InThongBao dot={dot} lich={r} />
+                  </Flex>
+                ),
+              },
+            ]
+          : []),
       ])}
     />
   );

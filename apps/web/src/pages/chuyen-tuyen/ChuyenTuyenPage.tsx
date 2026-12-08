@@ -8,6 +8,7 @@ import { formatDate } from '../../format';
 import { TRANG_THAI_GIAY, toOptions } from '../../labels';
 import type { GiayChuyen } from '../../types/schema';
 import { CreateGiay } from './CreateGiay';
+import { HoSoDuyet } from './HoSoDuyet';
 import { InGiay } from './InGiay';
 import { ThaoTacGiay } from './ThaoTacGiay';
 
@@ -16,7 +17,8 @@ const DA_DUOC_DUYET = ['DA_DUYET', 'DA_CHUYEN', 'HOAN_THANH'];
 
 export function ChuyenTuyenPage() {
   const { user } = useAuth();
-  const [trangThai, setTrangThai] = useState<string>(TAT_CA);
+  const chuNhiem = user?.vaiTro === 'CHU_NHIEM';
+  const [trangThai, setTrangThai] = useState<string>(chuNhiem ? 'CHO_DUYET' : TAT_CA);
 
   const columns: ColumnsType<GiayChuyen> = [
     {
@@ -46,8 +48,9 @@ export function ChuyenTuyenPage() {
       title: 'Thao tác',
       render: (_, r) => (
         <Flex gap={4} wrap>
-          <ThaoTacGiay vaiTro={user!.vaiTro} giay={r} />
-          {DA_DUOC_DUYET.includes(r.TrangThai) && <InGiay giay={r} />}
+          {chuNhiem ? <HoSoDuyet giay={r} /> : <ThaoTacGiay vaiTro={user!.vaiTro} giay={r} />}
+          {/* Bác sĩ lập giấy nên cũng là người in */}
+          {user?.vaiTro === 'BAC_SI' && DA_DUOC_DUYET.includes(r.TrangThai) && <InGiay giay={r} />}
         </Flex>
       ),
     },
@@ -71,7 +74,7 @@ export function ChuyenTuyenPage() {
       columns={columns}
       rowKey="ID_GCT"
       emptyText="Chưa có giấy chuyển tuyến"
-      toolbar={user?.vaiTro === 'CHU_NHIEM' ? undefined : <CreateGiay />}
+      toolbar={user?.vaiTro === 'BAC_SI' ? <CreateGiay /> : undefined}
     />
   );
 }

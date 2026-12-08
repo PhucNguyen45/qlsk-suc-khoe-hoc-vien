@@ -46,10 +46,11 @@ export class BenhAnService {
     return withSession(this.pool, user, async (tx) => {
       const r = await new sql.Request(tx)
         .input('tt', sql.VarChar(20), query.trangThai ?? null)
+        .input('lk', sql.Int, query.idLk ?? null)
         .input('off', sql.Int, offsetOf(query))
         .input('size', sql.Int, query.size).query(`
           SELECT ${COT} ${TU}
-          WHERE (@tt IS NULL OR b.TrangThai = @tt)
+          WHERE (@tt IS NULL OR b.TrangThai = @tt) AND (@lk IS NULL OR b.ID_LK_MoDau = @lk)
           ORDER BY ${sapXep(query, SAP, ['b.NgayVaoVien DESC', 'b.ID_BA DESC'])}
           OFFSET @off ROWS FETCH NEXT @size ROWS ONLY`);
       return r.recordset;
@@ -94,6 +95,10 @@ export class BenhAnService {
             (ID_HV, ID_LK_MoDau, NgayVaoVien, LyDoVaoVien, NhomBenhChinh, ChanDoanVaoVien, ID_BS_Mo)
           OUTPUT inserted.ID_BA
           VALUES (@hv, @lk, SYSDATETIME(), @ly, @nhom, @cd, @bs)`);
+      // Lượt khám dẫn tới nhập viện được tính là nội trú
+      await new sql.Request(tx)
+        .input('lk', sql.Int, dto.idLk ?? null)
+        .query(`UPDATE dbo.LUOT_KHAM SET LoaiKham = 'NOI_TRU' WHERE ID_LK = @lk`);
       return { idBa: r.recordset[0].ID_BA };
     });
   }

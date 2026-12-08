@@ -77,6 +77,7 @@ export const HANH_DONG: Record<string, Label> = {
   CAP_NHAT_YEU_CAU: { text: 'Cập nhật yêu cầu khám' },
   XAC_NHAN_LICH: { text: 'Xác nhận lịch khám' },
   DUYET_PHIEU: { text: 'Duyệt phiếu khám' },
+  DUYET_BAO_CAO: { text: 'Duyệt báo cáo', color: 'green' },
   SUA_PHIEU_DA_DUYET: { text: 'Sửa phiếu đã duyệt', color: 'orange' },
   // Do backend ghi
   XEM: { text: 'Xem' },

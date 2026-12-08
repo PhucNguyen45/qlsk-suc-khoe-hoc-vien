@@ -1,6 +1,11 @@
-import { Body, Controller, Get, Patch, Post, Query } from '@nestjs/common';
+import { Body, Controller, Get, Patch, Post, Put, Query } from '@nestjs/common';
 import { YeuCauService } from './yeu-cau.service';
-import { CreateYeuCauDto, KetQuaTomTatDto, TrangThaiYeuCauDto } from './yeu-cau.dto';
+import {
+  BoSungYeuCauDto,
+  CreateYeuCauDto,
+  KetQuaTomTatDto,
+  TrangThaiYeuCauDto,
+} from './yeu-cau.dto';
 import { CurrentUser, IdParam, Roles } from '../common/decorators';
 import { PagingQuery } from '../common/paging';
 import { GhiNhatKy } from '../common/nhat-ky';
@@ -24,6 +29,20 @@ export class YeuCauController {
     @Query('trangThai') tt?: string,
   ) {
     return this.svc.list(user, paging, tt);
+  }
+
+  // Khai báo trước ':id' để "theo-doi" không bị hiểu là mã yêu cầu
+  @Roles('QUAN_Y_TD')
+  @Get('theo-doi')
+  theoDoi(@CurrentUser() user: SessionUser) {
+    return this.svc.theoDoi(user);
+  }
+
+  @Roles('QUAN_Y_TD')
+  @GhiNhatKy('SUA', 'YEU_CAU_KHAM')
+  @Put(':id')
+  boSung(@CurrentUser() user: SessionUser, @IdParam() id: number, @Body() dto: BoSungYeuCauDto) {
+    return this.svc.boSung(user, id, dto);
   }
 
   @Roles('QUAN_Y_TD', 'BAC_SI')

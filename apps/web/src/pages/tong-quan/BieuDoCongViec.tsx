@@ -36,14 +36,11 @@ function GiayTheoTrangThai() {
 export function BieuDoVanThu() {
   const dot = useList<DotKham>('dot-kham', '/dot-kham');
   return (
-    <>
-      <The
-        title="Đợt khám theo trạng thái"
-        unit="đợt"
-        data={dot.data && theoTrangThai(dot.data, TRANG_THAI_DOT)}
-      />
-      <GiayTheoTrangThai />
-    </>
+    <The
+      title="Đợt khám theo trạng thái"
+      unit="đợt"
+      data={dot.data && theoTrangThai(dot.data, TRANG_THAI_DOT)}
+    />
   );
 }
 

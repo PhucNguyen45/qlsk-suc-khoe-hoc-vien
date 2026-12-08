@@ -5,7 +5,9 @@ import { useAuth } from '../../auth/useAuth';
 import { formatDate } from '../../format';
 import { GIOI_TINH } from '../../labels';
 import type { HocVienRow } from '../../types/schema';
+import { TienSu } from '../kham-benh/TienSu';
 import { SuaHocVien } from './CreateHocVien';
+import { KetQuaDonVi } from './KetQuaDonVi';
 
 export function ChiTietHocVien(props: {
   hocVien: HocVienRow | null;
@@ -14,7 +16,7 @@ export function ChiTietHocVien(props: {
 }) {
   const chon = props.hocVien;
   return (
-    <Drawer title={chon?.HoTen} open={chon !== null} onClose={props.onClose} size={460}>
+    <Drawer title={chon?.HoTen} open={chon !== null} onClose={props.onClose} size={560}>
       {chon && <HoSo idHv={chon.ID_HV} tenDonVi={props.tenDonVi} />}
     </Drawer>
   );
@@ -55,6 +57,8 @@ function HoSo({ idHv, tenDonVi }: { idHv: number; tenDonVi: (id: number) => stri
           </>
         )}
       </Descriptions>
+      {user?.vaiTro === 'CHU_NHIEM' && <TienSu idHv={idHv} dayDu />}
+      {user?.vaiTro === 'QUAN_Y_TD' && <KetQuaDonVi idHv={idHv} />}
       {user?.vaiTro === 'VAN_THU' && (
         <div>
           <SuaHocVien hocVien={hv} />

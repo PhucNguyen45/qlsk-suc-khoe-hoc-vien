@@ -5,6 +5,7 @@ import { PagingQuery } from '../common/paging';
 export class LuotKhamQuery extends PagingQuery {
   @IsOptional() @Type(() => Number) @IsInt() idHv?: number;
   @IsOptional() @Type(() => Number) @IsInt() idYc?: number;
+  @IsOptional() @Type(() => Number) @IsInt() idLk?: number;
 }
 
 export class CreateLuotKhamDto {

@@ -10,7 +10,8 @@ import type { SessionUser } from '../db/session';
 export class AdminController {
   constructor(private readonly svc: AdminService) {}
 
-  @Roles('QUAN_TRI', 'VAN_THU', 'CHU_NHIEM')
+  // Danh mục đơn vị: mọi vai trò cần để đọc tên thay cho mã
+  @Roles('QUAN_TRI', 'VAN_THU', 'CHU_NHIEM', 'BAC_SI', 'QUAN_Y_TD')
   @Get('don-vi')
   donVi(@CurrentUser() user: SessionUser) {
     return this.svc.donVi(user);

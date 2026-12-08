@@ -1,19 +1,16 @@
 import { useState } from 'react';
 import { Button, Drawer, Segmented } from 'antd';
 import type { ColumnsType } from 'antd/es/table';
-import { useAuth } from '../../auth/useAuth';
 import { QueryTable } from '../../components/QueryTable';
 import { StatusTag } from '../../components/StatusTag';
 import { formatDateTime } from '../../format';
 import { TRANG_THAI_BENH_AN, toOptions } from '../../labels';
 import type { BenhAn } from '../../types/schema';
 import { ChiTietBenhAn } from './ChiTietBenhAn';
-import { CreateBenhAn } from './CreateBenhAn';
 
 const TAT_CA = '';
 
 export function BenhAnPage() {
-  const { user } = useAuth();
   const [trangThai, setTrangThai] = useState<string>('DANG_DIEU_TRI');
   const [dangXem, setDangXem] = useState<BenhAn | null>(null);
 
@@ -58,7 +55,6 @@ export function BenhAnPage() {
         columns={columns}
         rowKey="ID_BA"
         emptyText="Không có bệnh án"
-        toolbar={user?.vaiTro === 'BAC_SI' ? <CreateBenhAn /> : undefined}
       />
       <Drawer
         title={dangXem && `Bệnh án ${dangXem.ID_BA} · ${dangXem.HoTen}`}

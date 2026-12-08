@@ -15,27 +15,27 @@ import { ChuyenTuyenService } from './chuyen-tuyen.service';
 export class ChuyenTuyenController {
   constructor(private readonly svc: ChuyenTuyenService) {}
 
-  @Roles('BAC_SI', 'CHU_NHIEM', 'VAN_THU')
+  @Roles('BAC_SI', 'CHU_NHIEM')
   @Get()
   list(@CurrentUser() user: SessionUser, @Query() query: ChuyenTuyenQuery) {
     return this.svc.list(user, query);
   }
 
   // Khai báo trước ':id' để "nguon" không bị hiểu là mã giấy
-  @Roles('BAC_SI', 'VAN_THU')
+  @Roles('BAC_SI')
   @Get('nguon')
   nguon(@CurrentUser() user: SessionUser, @Query() query: NguonQuery) {
     return this.svc.nguon(user, query.idHv);
   }
 
-  @Roles('BAC_SI', 'CHU_NHIEM', 'VAN_THU')
+  @Roles('BAC_SI', 'CHU_NHIEM')
   @GhiNhatKy('XEM', 'GIAY_CHUYEN_TUYEN')
   @Get(':id')
   detail(@CurrentUser() user: SessionUser, @IdParam() id: number) {
     return this.svc.detail(user, id);
   }
 
-  @Roles('BAC_SI', 'VAN_THU')
+  @Roles('BAC_SI')
   @GhiNhatKy('THEM', 'GIAY_CHUYEN_TUYEN')
   @Post()
   create(@CurrentUser() user: SessionUser, @Body() dto: CreateGiayDto) {
@@ -49,28 +49,28 @@ export class ChuyenTuyenController {
     return this.svc.duyet(user, id);
   }
 
-  @Roles('VAN_THU')
+  @Roles('BAC_SI')
   @GhiNhatKy('SUA', 'GIAY_CHUYEN_TUYEN')
   @Put(':id')
   sua(@CurrentUser() user: SessionUser, @IdParam() id: number, @Body() dto: SuaGiayDto) {
     return this.svc.sua(user, id, dto);
   }
 
-  @Roles('BAC_SI', 'CHU_NHIEM', 'VAN_THU')
+  @Roles('CHU_NHIEM', 'BAC_SI')
   @GhiNhatKy('HUY', 'GIAY_CHUYEN_TUYEN')
   @Post(':id/huy')
   huy(@CurrentUser() user: SessionUser, @IdParam() id: number) {
     return this.svc.huy(user, id);
   }
 
-  @Roles('BAC_SI', 'VAN_THU')
+  @Roles('BAC_SI')
   @GhiNhatKy('SUA', 'GIAY_CHUYEN_TUYEN')
   @Post(':id/da-chuyen')
   daChuyen(@CurrentUser() user: SessionUser, @IdParam() id: number) {
     return this.svc.daChuyen(user, id);
   }
 
-  @Roles('BAC_SI', 'VAN_THU')
+  @Roles('BAC_SI')
   @GhiNhatKy('SUA', 'GIAY_CHUYEN_TUYEN')
   @Post(':id/ket-qua')
   ketQua(@CurrentUser() user: SessionUser, @IdParam() id: number, @Body() dto: KetQuaChuyenDto) {

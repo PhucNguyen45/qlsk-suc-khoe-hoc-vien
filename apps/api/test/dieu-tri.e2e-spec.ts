@@ -201,9 +201,9 @@ describe('Giấy chuyển tuyến (M11)', () => {
     ).toBe(400);
   });
 
-  it('văn thư lập được, bác sĩ đề nghị lấy từ bệnh án', async () => {
+  it('người lập cũng là bác sĩ đề nghị', async () => {
     const { idBa, idHv } = await taoBenhAn();
-    const vanThu = await login(app, 'vanthu');
+    const vanThu = await login(app, 'bacsi');
     const { idGct } = await must(
       vanThu
         .post('/api/chuyen-tuyen')
@@ -211,13 +211,13 @@ describe('Giấy chuyển tuyến (M11)', () => {
     );
     const res = await vanThu.get(`/api/chuyen-tuyen/${idGct}`);
     expect(res.body.TenBacSiDeNghi).toBeTruthy();
-    expect(res.body.TenBacSiDeNghi).not.toBe(res.body.TenNguoiLap);
+    expect(res.body.TenBacSiDeNghi).toBe(res.body.TenNguoiLap);
   });
 
   it('hủy được khi còn chờ duyệt', async () => {
     const { idGct } = await taoGiay();
     const bacSi = await login(app, 'bacsi');
-    await must(bacSi.post(`/api/chuyen-tuyen/${idGct}/huy`));
+    await must((await login(app, 'bacsi')).post(`/api/chuyen-tuyen/${idGct}/huy`));
     expect((await bacSi.get(`/api/chuyen-tuyen/${idGct}`)).body.TrangThai).toBe('HUY');
   });
 });
@@ -225,7 +225,7 @@ describe('Giấy chuyển tuyến (M11)', () => {
 describe('Kết quả chuyển tuyến (M12)', () => {
   it('đã duyệt → đã chuyển (đóng bệnh án) → có kết quả, ghi vào hồ sơ', async () => {
     const { idGct, idBa, idHv } = await taoGiay();
-    const vanThu = await login(app, 'vanthu');
+    const vanThu = await login(app, 'bacsi');
     expect((await vanThu.post(`/api/chuyen-tuyen/${idGct}/da-chuyen`)).status).toBe(409);
     await must((await login(app, 'chunhiem')).post(`/api/chuyen-tuyen/${idGct}/duyet`));
     await must(vanThu.post(`/api/chuyen-tuyen/${idGct}/da-chuyen`));

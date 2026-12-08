@@ -11,6 +11,7 @@ function MauBaoCao({ soLieu }: { soLieu: BaoCaoTongHop }) {
   return (
     <>
       <h2>BÁO CÁO TỔNG HỢP KẾT QUẢ KHÁM SỨC KHỎE ĐỊNH KỲ</h2>
+      <div>Kính gửi: Chỉ huy ..............................</div>
       <div>
         Đợt khám: {dot.TenDot}. Thời gian: từ {formatDate(dot.NgayBatDau)} đến{' '}
         {formatDate(dot.NgayKetThuc)}
@@ -36,9 +37,7 @@ function MauBaoCao({ soLieu }: { soLieu: BaoCaoTongHop }) {
         <tbody>
           {donVi.map((r) => (
             <tr key={`${r.TenTieuDoan}-${r.TenDonVi}`}>
-              <td>
-                {r.TenTieuDoan} - {r.TenDonVi}
-              </td>
+              <td>{[r.TenTieuDoan, r.TenDaiDoi, r.TenDonVi].filter(Boolean).join(' - ')}</td>
               <td>{r.TongQS}</td>
               <td>{r.DaKham}</td>
               {([1, 2, 3, 4, 5, 6] as const).map((i) => (
@@ -80,8 +79,10 @@ function MauBaoCao({ soLieu }: { soLieu: BaoCaoTongHop }) {
         <div>
           <b>Bác sĩ trưởng Bệnh xá</b>
           <br />
+          {soLieu.duyet ? `Đã duyệt ngày ${formatDate(soLieu.duyet.ThoiDiem)}` : <br />}
           <br />
           <br />
+          {soLieu.duyet?.HoTen}
         </div>
       </div>
     </>

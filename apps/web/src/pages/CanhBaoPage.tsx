@@ -3,6 +3,8 @@ import { Alert, Card, Flex, Progress, Skeleton, Table, Tag } from 'antd';
 import { useQuery } from '@tanstack/react-query';
 import { Link } from 'react-router-dom';
 import { api } from '../api/client';
+import { useAuth } from '../auth/useAuth';
+import { XemTienSu } from '../components/XemTienSu';
 import { PageHeader } from '../components/PageHeader';
 import { StatusTag } from '../components/StatusTag';
 import { formatDateTime } from '../format';
@@ -16,6 +18,8 @@ const bang = {
 };
 
 export function CanhBaoPage() {
+  const { user } = useAuth();
+  const bacSi = user?.vaiTro === 'BAC_SI';
   const q = useQuery({ queryKey: ['canh-bao'], queryFn: () => api<CanhBao>('/canh-bao') });
   if (q.isLoading) return <Skeleton active />;
   if (!q.data) return <Alert type="error" showIcon title={q.error?.message} />;
@@ -35,34 +39,40 @@ export function CanhBaoPage() {
           title={`${c.TenTieuDoan}: ${c.SoCa} học viên mắc "${c.NhomBenh}" trong 3 ngày`}
         />
       ))}
-      <Card title={`Tiến độ đợt khám: kế hoạch và thực tế`}>
-        <Table
-          {...bang}
-          rowKey={(r) => `${r.ID_DK}-${r.ID_TD}`}
-          dataSource={tienDo}
-          locale={{ emptyText: 'Không có đợt khám đang chạy' }}
-          columns={coSapXep<CanhBao['tienDo'][number]>([
-            { title: 'Đợt', dataIndex: 'TenDot' },
-            { title: 'Tiểu đoàn', dataIndex: 'TenTieuDoan' },
-            { title: 'Đã duyệt', dataIndex: 'DaKham', render: (_, r) => `${r.DaKham}/${r.DuKien}` },
-            { title: 'Kế hoạch', dataIndex: 'KeHoach', render: (v) => `${v}%` },
-            {
-              title: 'Thực tế',
-              dataIndex: 'ThucTe',
-              width: 180,
-              render: (v, r) => (
-                <Progress
-                  percent={v}
-                  size="small"
-                  format={(p) => `${p}%`}
-                  status={r.Cham ? 'exception' : 'normal'}
-                />
-              ),
-            },
-            { title: '', render: (_, r) => r.Cham && <Tag color="red">Chậm</Tag> },
-          ])}
-        />
-      </Card>
+      {!bacSi && (
+        <Card title={`Tiến độ đợt khám: kế hoạch và thực tế`}>
+          <Table
+            {...bang}
+            rowKey={(r) => `${r.ID_DK}-${r.ID_TD}`}
+            dataSource={tienDo}
+            locale={{ emptyText: 'Không có đợt khám đang chạy' }}
+            columns={coSapXep<CanhBao['tienDo'][number]>([
+              { title: 'Đợt', dataIndex: 'TenDot' },
+              { title: 'Tiểu đoàn', dataIndex: 'TenTieuDoan' },
+              {
+                title: 'Đã duyệt',
+                dataIndex: 'DaKham',
+                render: (_, r) => `${r.DaKham}/${r.DuKien}`,
+              },
+              { title: 'Kế hoạch', dataIndex: 'KeHoach', render: (v) => `${v}%` },
+              {
+                title: 'Thực tế',
+                dataIndex: 'ThucTe',
+                width: 180,
+                render: (v, r) => (
+                  <Progress
+                    percent={v}
+                    size="small"
+                    format={(p) => `${p}%`}
+                    status={r.Cham ? 'exception' : 'normal'}
+                  />
+                ),
+              },
+              { title: '', render: (_, r) => r.Cham && <Tag color="red">Chậm</Tag> },
+            ])}
+          />
+        </Card>
+      )}
       <Card title={`Yêu cầu khám quá hạn tiếp nhận (${quaHan.length})`}>
         <Table
           {...bang}
@@ -79,6 +89,16 @@ export function CanhBaoPage() {
             },
             { title: 'Gửi lúc', dataIndex: 'NgayTao', render: formatDateTime },
             { title: 'Đã chờ', dataIndex: 'SoGio', render: (v) => `${v} giờ` },
+            ...(bacSi
+              ? [
+                  {
+                    title: 'Thao tác',
+                    render: (_: unknown, r: CanhBao['quaHan'][number]) => (
+                      <Link to={`/kham-benh?yc=${r.ID_YC}`}>Mở ca khám</Link>
+                    ),
+                  },
+                ]
+              : []),
           ])}
         />
       </Card>
@@ -106,6 +126,17 @@ export function CanhBaoPage() {
                 ),
             },
             { title: 'Huyết áp', dataIndex: 'HuyetAp' },
+            // Bác sĩ chỉ xem tiền sử người đang khám, nên chỉ chủ nhiệm có nút này
+            ...(bacSi
+              ? []
+              : [
+                  {
+                    title: 'Bối cảnh',
+                    render: (_: unknown, r: CanhBao['chiSo'][number]) => (
+                      <XemTienSu idHv={r.ID_HV} hoTen={r.HoTen} />
+                    ),
+                  },
+                ]),
           ])}
         />
       </Card>

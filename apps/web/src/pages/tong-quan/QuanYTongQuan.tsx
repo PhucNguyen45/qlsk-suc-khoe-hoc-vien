@@ -1,4 +1,4 @@
-import { Card, Col, Empty, Flex, Row, Typography } from 'antd';
+import { Card, Col, Empty, Flex, Row, Tag, Typography } from 'antd';
 import {
   CalendarOutlined,
   CheckCircleOutlined,
@@ -7,16 +7,15 @@ import {
 } from '@ant-design/icons';
 import { useNavigate } from 'react-router-dom';
 import { StatCard } from '../../components/StatCard';
-import { StatusTag } from '../../components/StatusTag';
-import { formatDateTime } from '../../format';
+import { formatDate } from '../../format';
 import { useList } from '../../hooks/useList';
-import { XAC_NHAN_LICH } from '../../labels';
-import type { VTdLichDotKham, VTdYeuCau } from '../../types/schema';
+import type { HocVienTheoDoi, VTdLichDotKham, VTdYeuCau } from '../../types/schema';
 
 export function QuanYTongQuan() {
   const navigate = useNavigate();
   const lich = useList<VTdLichDotKham>('lich', '/lich/cua-toi');
   const yeuCau = useList<VTdYeuCau>('yeu-cau', '/yeu-cau?size=100');
+  const theoDoi = useList<HocVienTheoDoi>('yeu-cau', '/yeu-cau/theo-doi');
   const dem = (...tt: string[]) => yeuCau.data?.filter((y) => tt.includes(y.TrangThai)).length;
   const choXacNhan = lich.data?.filter((l) => l.TrangThaiXacNhan === 'CHO_XAC_NHAN').length;
   const traLai = dem('TRA_LAI');
@@ -58,19 +57,22 @@ export function QuanYTongQuan() {
         />
       </Col>
       <Col span={24}>
-        <Card title="Lịch khám của tiểu đoàn">
-          {lich.data?.length === 0 && <Empty description="Chưa có lịch khám" />}
+        <Card title="Học viên cần theo dõi (30 ngày qua)">
+          {theoDoi.data?.length === 0 && <Empty description="Không có học viên nào" />}
           <Flex vertical gap={12}>
-            {lich.data?.map((l) => (
-              <Flex key={l.ID_LICH} justify="space-between" align="center" wrap gap={8}>
+            {theoDoi.data?.map((d, i) => (
+              <Flex key={i} justify="space-between" align="center" wrap gap={8}>
                 <div>
-                  <Typography.Text strong>{l.TenDot}</Typography.Text>
+                  <Typography.Text strong>{d.HoTen}</Typography.Text> · {d.NoiDung}
                   <br />
                   <Typography.Text type="secondary">
-                    {formatDateTime(l.NgayGioKham)}
+                    {formatDate(d.Ngay)}
+                    {d.LoiDan ? ` · ${d.LoiDan}` : ''}
                   </Typography.Text>
                 </div>
-                <StatusTag map={XAC_NHAN_LICH} value={l.TrangThaiXacNhan} />
+                <Tag color={d.Loai === 'TUYEN_TREN' ? 'purple' : 'gold'}>
+                  {d.Loai === 'TUYEN_TREN' ? 'Kết quả tuyến trên' : 'Cần theo dõi'}
+                </Tag>
               </Flex>
             ))}
           </Flex>

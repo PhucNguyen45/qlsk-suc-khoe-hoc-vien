@@ -1,10 +1,21 @@
-import { BadRequestException, Inject, Injectable, NotFoundException } from '@nestjs/common';
+import {
+  BadRequestException,
+  Inject,
+  Injectable,
+  NotFoundException,
+  ConflictException,
+} from '@nestjs/common';
 import sql from 'mssql';
 import { DB_POOL } from '../db/db.module';
 import { withSession, type SessionUser } from '../db/session';
 import { offsetOf, sapXep, tiengViet, type PagingQuery } from '../common/paging';
 import { assertCungHocVien } from '../common/ownership';
-import type { CreateYeuCauDto, KetQuaTomTatDto, TrangThaiYeuCauDto } from './yeu-cau.dto';
+import type {
+  CreateYeuCauDto,
+  KetQuaTomTatDto,
+  TrangThaiYeuCauDto,
+  BoSungYeuCauDto,
+} from './yeu-cau.dto';
 
 // Bệnh xá đọc bảng gốc: cùng các cột của v_TD_YeuCau (để frontend dùng một kiểu), thêm người tiếp nhận.
 // Quân y tiểu đoàn đọc view; view không có cột ID_NguoiTiepNhan.
@@ -20,6 +31,12 @@ const SAP = {
   MucDo: 'yc.MucDo',
   TrangThai: 'yc.TrangThai',
 };
+
+/** Bác sĩ cần hàng đợi (khẩn trước, chờ lâu trước); tiểu đoàn cần việc mới lập gần đây. */
+const thuTuMacDinh = (user: SessionUser) =>
+  user.vaiTro === 'QUAN_Y_TD'
+    ? ['yc.ID_YC DESC']
+    : ["CASE yc.MucDo WHEN 'KHAN' THEN 0 ELSE 1 END", 'yc.NgayTao', 'yc.ID_YC'];
 
 @Injectable()
 export class YeuCauService {
@@ -53,7 +70,7 @@ export class YeuCauService {
         .input('size', sql.Int, paging.size).query(`
           SELECT * FROM ${from} AS yc
           WHERE (@tt IS NULL OR yc.TrangThai = @tt)
-          ORDER BY ${sapXep(paging, SAP, ["CASE yc.MucDo WHEN 'KHAN' THEN 0 ELSE 1 END", 'yc.NgayTao', 'yc.ID_YC'])}
+          ORDER BY ${sapXep(paging, SAP, thuTuMacDinh(user))}
           OFFSET @off ROWS FETCH NEXT @size ROWS ONLY`);
       return r.recordset;
     });
@@ -134,6 +151,61 @@ export class YeuCauService {
         .query(`SELECT * FROM dbo.v_TD_KetQuaTomTat WHERE ID_YC = @id`);
       if (r.recordset.length === 0) throw new NotFoundException('Chưa có kết quả tóm tắt');
       return r.recordset[0];
+    });
+  }
+
+  /** Bổ sung theo lý do trả lại rồi gửi lại, trong một giao dịch. */
+  boSung(user: SessionUser, id: number, dto: BoSungYeuCauDto) {
+    return withSession(this.pool, user, async (tx) => {
+      const r = await new sql.Request(tx)
+        .input('id', sql.Int, id)
+        .input('td', sql.Int, user.idTd)
+        .input('tc', sql.NVarChar(500), dto.trieuChung ?? null)
+        .input('muc', sql.VarChar(10), dto.mucDo ?? null)
+        .input('ngay', sql.Date, dto.ngayBatDauTrieuChung ?? null)
+        .input('nhiet', sql.Decimal(4, 1), dto.nhietDo ?? null)
+        .input('mach', sql.TinyInt, dto.mach ?? null)
+        .input('ha', sql.VarChar(10), dto.huyetAp ?? null)
+        .input('ts', sql.NVarChar(500), dto.tienSuBoSung ?? null).query(`
+          UPDATE dbo.YEU_CAU_KHAM
+          SET TrieuChung = ISNULL(@tc, TrieuChung), MucDo = ISNULL(@muc, MucDo),
+              NgayBatDauTrieuChung = ISNULL(@ngay, NgayBatDauTrieuChung),
+              NhietDo = ISNULL(@nhiet, NhietDo), Mach = ISNULL(@mach, Mach),
+              HuyetAp = ISNULL(@ha, HuyetAp), TienSuBoSung = ISNULL(@ts, TienSuBoSung)
+          WHERE ID_YC = @id AND ID_TD = @td AND TrangThai = 'TRA_LAI'`);
+      if (r.rowsAffected[0] === 0) {
+        throw new ConflictException('Chỉ bổ sung được yêu cầu của đơn vị đang bị trả lại');
+      }
+      await new sql.Request(tx)
+        .input('ID_YC', sql.Int, id)
+        .input('TrangThaiMoi', sql.VarChar(15), 'DA_GUI')
+        .input('ID_ND', sql.Int, user.idNd)
+        .execute('dbo.usp_CapNhatTrangThaiYeuCau');
+      return { idYc: id, trangThai: 'DA_GUI' };
+    });
+  }
+
+  /**
+   * Học viên đơn vị cần quan tâm trong 30 ngày: ca được dặn theo dõi và kết quả từ tuyến trên.
+   * Chỉ kết luận tóm tắt và lời dặn, không có chẩn đoán trong hồ sơ.
+   */
+  theoDoi(user: SessionUser) {
+    return withSession(this.pool, user, async (tx) => {
+      const r = await new sql.Request(tx).input('td', sql.Int, user.idTd).query(`
+        SELECT 'THEO_DOI' AS Loai, HoTen, KetLuanChung AS NoiDung, LoiDan, NgayTra AS Ngay
+        FROM dbo.v_TD_KetQuaTomTat
+        WHERE ID_TD = @td AND CanTheoDoi = 1 AND NgayTra >= DATEADD(day, -30, SYSDATETIME())
+        UNION ALL
+        SELECT 'TUYEN_TREN', h.HoTen, N'Về từ ' + g.NoiChuyenDen,
+               LTRIM(STUFF(l.TrieuChung, 1, CHARINDEX(N']', l.TrieuChung), N'')), l.ThoiDiem
+        FROM dbo.GIAY_CHUYEN_TUYEN AS g
+        JOIN dbo.HOC_VIEN AS h ON h.ID_HV = g.ID_HV
+        JOIN dbo.LUOT_KHAM AS l ON l.ID_HV = g.ID_HV
+          AND CHARINDEX(N'[Kết quả chuyển tuyến ' + g.SoGiay + N']', l.TrieuChung) = 1
+        WHERE h.ID_TD = @td AND g.TrangThai = 'HOAN_THANH'
+          AND l.ThoiDiem >= DATEADD(day, -30, SYSDATETIME())
+        ORDER BY Ngay DESC`);
+      return r.recordset;
     });
   }
 }

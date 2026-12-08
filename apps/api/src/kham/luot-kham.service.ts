@@ -13,6 +13,8 @@ const SAP = {
   NhomBenh: tiengViet('l.NhomBenh'),
   ChanDoan: tiengViet('l.ChanDoan'),
   SoDonThuoc: 'SoDonThuoc',
+  TenDonVi: tiengViet('dv.TenDV'),
+  TenBacSi: tiengViet('bs.HoTen'),
 };
 
 @Injectable()
@@ -24,15 +26,23 @@ export class LuotKhamService {
       const r = await new sql.Request(tx)
         .input('hv', sql.Int, query.idHv ?? null)
         .input('yc', sql.Int, query.idYc ?? null)
+        .input('lk', sql.Int, query.idLk ?? null)
         .input('off', sql.Int, offsetOf(query))
         .input('size', sql.Int, query.size).query(`
           SELECT l.ID_LK, l.ID_HV, h.HoTen, h.DiUng, l.ID_YC, l.ThoiDiem, l.LoaiKham,
                  l.TrieuChung, l.NhomBenh, l.ChanDoan, bs.HoTen AS TenBacSi,
-                 (SELECT COUNT(*) FROM dbo.DON_THUOC AS t WHERE t.ID_LK = l.ID_LK) AS SoDonThuoc
+                 (SELECT COUNT(*) FROM dbo.DON_THUOC AS t WHERE t.ID_LK = l.ID_LK) AS SoDonThuoc,
+                 (SELECT COUNT(*) FROM dbo.GIAY_CHUYEN_TUYEN AS g
+                   WHERE g.ID_LK = l.ID_LK AND g.TrangThai <> 'HUY') AS SoGiayChuyen,
+                 dv.TenDV AS TenDonVi, y.NhietDo, y.Mach, y.HuyetAp
           FROM dbo.LUOT_KHAM AS l
           JOIN dbo.HOC_VIEN AS h ON h.ID_HV = l.ID_HV
           LEFT JOIN dbo.NGUOI_DUNG AS bs ON bs.ID_ND = l.ID_BS
+          JOIN dbo.DON_VI AS dv ON dv.ID_DV = h.ID_DV
+          -- Sinh hiệu lấy từ giấy đề nghị khám của tiểu đoàn
+          LEFT JOIN dbo.YEU_CAU_KHAM AS y ON y.ID_YC = l.ID_YC
           WHERE (@hv IS NULL OR l.ID_HV = @hv) AND (@yc IS NULL OR l.ID_YC = @yc)
+            AND (@lk IS NULL OR l.ID_LK = @lk)
           ORDER BY ${sapXep(query, SAP, ['l.ThoiDiem DESC', 'l.ID_LK DESC'])}
           OFFSET @off ROWS FETCH NEXT @size ROWS ONLY`);
       return r.recordset;

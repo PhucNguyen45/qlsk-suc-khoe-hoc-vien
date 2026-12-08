@@ -15,6 +15,7 @@ import {
 import { useQuery } from '@tanstack/react-query';
 import { api } from '../../api/client';
 import { useApiAction } from '../../api/mutate';
+import { NhomBenhSelect } from '../../components/selects/NhomBenhSelect';
 import { useAuth } from '../../auth/useAuth';
 import { FormModal } from '../../components/FormModal';
 import { StatusTag } from '../../components/StatusTag';
@@ -111,7 +112,7 @@ function SuaBenhAn({ ba }: { ba: BenhAnChiTiet }) {
         <Input.TextArea rows={2} maxLength={500} />
       </Form.Item>
       <Form.Item name="nhomBenh" label="Nhóm bệnh chính">
-        <Input maxLength={150} />
+        <NhomBenhSelect />
       </Form.Item>
       <Form.Item name="chanDoanVaoVien" label="Chẩn đoán vào viện">
         <Input.TextArea rows={2} maxLength={500} />

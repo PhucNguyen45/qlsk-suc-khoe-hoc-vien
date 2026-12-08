@@ -58,10 +58,11 @@ export class ChuyenTuyenService {
     return withSession(this.pool, user, async (tx) => {
       const r = await new sql.Request(tx)
         .input('tt', sql.VarChar(15), query.trangThai ?? null)
+        .input('lk', sql.Int, query.idLk ?? null)
         .input('off', sql.Int, offsetOf(query))
         .input('size', sql.Int, query.size).query(`
           ${TRUY_VAN}
-          WHERE (@tt IS NULL OR g.TrangThai = @tt)
+          WHERE (@tt IS NULL OR g.TrangThai = @tt) AND (@lk IS NULL OR g.ID_LK = @lk)
           ORDER BY ${sapXep(query, SAP, ['g.ID_GCT DESC'])}
           OFFSET @off ROWS FETCH NEXT @size ROWS ONLY`);
       return r.recordset;
@@ -97,7 +98,7 @@ export class ChuyenTuyenService {
     return withSession(this.pool, user, async (tx) => {
       if (dto.idLk !== undefined) await assertCungHocVien(tx, 'LUOT_KHAM', dto.idLk, dto.idHv);
       if (dto.idBa !== undefined) await assertCungHocVien(tx, 'BENH_AN', dto.idBa, dto.idHv);
-      // Bác sĩ đề nghị: người lập nếu là bác sĩ, nếu văn thư lập thì lấy bác sĩ của hồ sơ nguồn
+      // Chỉ bác sĩ lập giấy nên người đề nghị cũng là người lập
       const r = await new sql.Request(tx)
         .input('hv', sql.Int, dto.idHv)
         .input('lk', sql.Int, dto.idLk ?? null)
@@ -106,18 +107,14 @@ export class ChuyenTuyenService {
         .input('ly', sql.NVarChar(500), dto.lyDoChuyen)
         .input('tt', sql.NVarChar(500), dto.tinhTrangHienTai ?? null)
         .input('pt', sql.NVarChar(100), dto.phuongTien ?? null)
-        .input('bs', sql.Int, user.vaiTro === 'BAC_SI' ? user.idNd : null)
-        .input('nl', sql.Int, user.idNd).query<{ ID_GCT: number }>(`
-          DECLARE @bsDeNghi INT = COALESCE(@bs,
-            (SELECT ID_BS_Mo FROM dbo.BENH_AN WHERE ID_BA = @ba),
-            (SELECT ID_BS FROM dbo.LUOT_KHAM WHERE ID_LK = @lk));
+        .input('bs', sql.Int, user.idNd).query<{ ID_GCT: number }>(`
           DECLARE @moi TABLE (ID_GCT INT);
           INSERT INTO dbo.GIAY_CHUYEN_TUYEN
             (SoGiay, ID_HV, ID_LK, ID_BA, NgayViet, NoiChuyenDen, LyDoChuyen, TinhTrangHienTai,
              PhuongTien, ID_BS_DeNghi, ID_NguoiLap)
           OUTPUT inserted.ID_GCT INTO @moi
           VALUES (LEFT(REPLACE(CONVERT(VARCHAR(36), NEWID()), '-', ''), 30), @hv, @lk, @ba,
-                  CAST(SYSDATETIME() AS DATE), @noi, @ly, @tt, @pt, @bsDeNghi, @nl);
+                  CAST(SYSDATETIME() AS DATE), @noi, @ly, @tt, @pt, @bs, @bs);
           UPDATE dbo.GIAY_CHUYEN_TUYEN
           SET SoGiay = CONCAT('CT-', YEAR(NgayViet), '-', ID_GCT)
           WHERE ID_GCT = (SELECT ID_GCT FROM @moi);
@@ -178,12 +175,12 @@ export class ChuyenTuyenService {
       await this.chuyen(tx, id, 'DA_CHUYEN', 'HOAN_THANH');
       await new sql.Request(tx)
         .input('id', sql.Int, id)
-        .input('bs', sql.Int, user.vaiTro === 'BAC_SI' ? user.idNd : null)
+        .input('bs', sql.Int, user.idNd)
         .input('cd', sql.NVarChar(500), dto.chanDoan)
         .input('dan', sql.NVarChar(400), dto.loiDan ?? '')
         .input('nhom', sql.NVarChar(150), dto.nhomBenh ?? null).query(`
           INSERT INTO dbo.LUOT_KHAM (ID_HV, ID_BS, LoaiKham, TrieuChung, NhomBenh, ChanDoan)
-          SELECT g.ID_HV, ISNULL(@bs, g.ID_BS_DeNghi), 'NGOAI_TRU',
+          SELECT g.ID_HV, @bs, 'NGOAI_TRU',
                  LEFT(${NHAN} + N' ' + @dan, 500), @nhom, @cd
           FROM dbo.GIAY_CHUYEN_TUYEN AS g WHERE g.ID_GCT = @id`);
       return { idGct: id, trangThai: 'HOAN_THANH' };

@@ -2,7 +2,7 @@ import { useQuery } from '@tanstack/react-query';
 import { api } from '../api/client';
 import type { DonVi } from '../types/schema';
 
-/** Danh sách đơn vị. API chỉ cho văn thư, chủ nhiệm, quản trị: vai trò khác phải đặt enabled = false. */
+/** Danh mục đơn vị, mọi vai trò đọc được. */
 export function useDonVi(enabled = true) {
   const q = useQuery({
     queryKey: ['don-vi'],

@@ -9,9 +9,16 @@ interface DauDon {
   ID_DT: number;
   ID_HV: number;
   ID_LK: number | null;
+  ID_BA: number | null;
   NgayKe: Date;
   GhiChu: string | null;
   TenBacSi: string | null;
+  // Phần đầu đơn khi in (MB07)
+  HoTen: string;
+  CapBac: string | null;
+  DiUng: string | null;
+  TenDonVi: string;
+  ChanDoan: string | null;
 }
 
 interface DongThuoc {
@@ -42,10 +49,16 @@ export class DonThuocService {
         .input('lk', sql.Int, query.idLk ?? null)
         .input('hv', sql.Int, query.idHv ?? null)
         .input('ba', sql.Int, query.idBa ?? null).query<DongDonThuoc>(`
-          SELECT t.ID_DT, t.ID_HV, t.ID_LK, t.NgayKe, t.GhiChu, bs.HoTen AS TenBacSi,
+          SELECT t.ID_DT, t.ID_HV, t.ID_LK, t.ID_BA, t.NgayKe, t.GhiChu, bs.HoTen AS TenBacSi,
+                 h.HoTen, h.CapBac, h.DiUng, dv.TenDV AS TenDonVi,
+                 ISNULL(l.ChanDoan, b.ChanDoanVaoVien) AS ChanDoan,
                  c.STT, c.TenThuoc, c.HamLuong, c.LieuDung, c.DuongDung, c.SoNgayDung
           FROM dbo.DON_THUOC AS t
           LEFT JOIN dbo.NGUOI_DUNG AS bs ON bs.ID_ND = t.ID_BS
+          JOIN dbo.HOC_VIEN AS h ON h.ID_HV = t.ID_HV
+          JOIN dbo.DON_VI AS dv ON dv.ID_DV = h.ID_DV
+          LEFT JOIN dbo.LUOT_KHAM AS l ON l.ID_LK = t.ID_LK
+          LEFT JOIN dbo.BENH_AN AS b ON b.ID_BA = t.ID_BA
           LEFT JOIN dbo.CHI_TIET_DON_THUOC AS c ON c.ID_DT = t.ID_DT
           WHERE (@lk IS NULL OR t.ID_LK = @lk) AND (@hv IS NULL OR t.ID_HV = @hv)
             AND (@ba IS NULL OR t.ID_BA = @ba)
@@ -53,18 +66,12 @@ export class DonThuocService {
 
       // Gộp các dòng của cùng một đơn
       const don = new Map<number, DonThuoc>();
-      for (const { ID_DT, ID_HV, ID_LK, NgayKe, GhiChu, TenBacSi, ...thuoc } of r.recordset) {
-        const d: DonThuoc = don.get(ID_DT) ?? {
-          ID_DT,
-          ID_HV,
-          ID_LK,
-          NgayKe,
-          GhiChu,
-          TenBacSi,
-          thuoc: [],
-        };
+      for (const dong of r.recordset) {
+        const { STT, TenThuoc, HamLuong, LieuDung, DuongDung, SoNgayDung, ...dau } = dong;
+        const d: DonThuoc = don.get(dau.ID_DT) ?? { ...dau, thuoc: [] };
+        const thuoc = { STT, TenThuoc, HamLuong, LieuDung, DuongDung, SoNgayDung };
         if (thuoc.STT !== null) d.thuoc.push(thuoc);
-        don.set(ID_DT, d);
+        don.set(dau.ID_DT, d);
       }
       return [...don.values()];
     });

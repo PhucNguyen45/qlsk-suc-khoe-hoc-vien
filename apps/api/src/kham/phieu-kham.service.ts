@@ -119,6 +119,12 @@ export class PhieuKhamService {
 
   create(user: SessionUser, dto: CreatePhieuKhamDto) {
     return withSession(this.pool, user, async (tx) => {
+      const dot = await new sql.Request(tx)
+        .input('idDk', sql.Int, dto.idDk)
+        .query<{ TrangThai: string }>(`SELECT TrangThai FROM dbo.DOT_KHAM WHERE ID_DK = @idDk`);
+      if (dot.recordset[0]?.TrangThai !== 'DANG_KHAM') {
+        throw new ConflictException('Chỉ lập phiếu được trong đợt đang khám');
+      }
       // UQ_PHIEU_HV_DK cũng chặn, kiểm tra trước để báo lỗi dễ hiểu
       const trung = await new sql.Request(tx)
         .input('idHv', sql.Int, dto.idHv)

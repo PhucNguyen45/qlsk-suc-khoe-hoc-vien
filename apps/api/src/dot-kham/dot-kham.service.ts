@@ -21,7 +21,9 @@ export class DotKhamService {
                 (SELECT COUNT(*) FROM dbo.LICH_DOT_KHAM AS l WHERE l.ID_DK = d.ID_DK) AS SoLich,
                 (SELECT COUNT(*) FROM dbo.LICH_DOT_KHAM AS l
                   WHERE l.ID_DK = d.ID_DK AND l.TrangThaiXacNhan = 'DA_XAC_NHAN') AS SoXacNhan
-         FROM dbo.DOT_KHAM AS d ORDER BY d.NgayBatDau DESC`,
+         FROM dbo.DOT_KHAM AS d
+         /* Bảng không có cột ngày tạo: mã tự tăng cho biết thứ tự lập */
+         ORDER BY d.ID_DK DESC`,
       );
       return r.recordset;
     });

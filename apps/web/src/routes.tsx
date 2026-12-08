@@ -1,7 +1,6 @@
 import type { ReactNode } from 'react';
 import {
   AlertOutlined,
-  AuditOutlined,
   ProfileOutlined,
   SendOutlined,
   BarChartOutlined,
@@ -20,7 +19,6 @@ import { LichPage } from './pages/LichPage';
 import { KhamBenhPage } from './pages/kham-benh/KhamBenhPage';
 import { HocVienPage } from './pages/hoc-vien/HocVienPage';
 import { YeuCauPage } from './pages/yeu-cau/YeuCauPage';
-import { DuyetPage } from './pages/DuyetPage';
 import { LuotKhamPage } from './pages/luot-kham/LuotKhamPage';
 import { PhieuChiTietPage } from './pages/phieu-kham/PhieuChiTietPage';
 import { PhieuKhamPage } from './pages/phieu-kham/PhieuKhamPage';
@@ -67,7 +65,7 @@ export const ROUTES: AppRoute[] = [
     path: '/dot-kham',
     label: 'Đợt khám',
     icon: <CalendarOutlined />,
-    roles: ['VAN_THU'],
+    roles: ['VAN_THU', 'CHU_NHIEM'],
     element: <DotKhamPage />,
   },
   {
@@ -88,9 +86,12 @@ export const ROUTES: AppRoute[] = [
     path: '/luot-kham',
     label: 'Lượt khám',
     icon: <MedicineBoxOutlined />,
-    roles: ['BAC_SI'],
+    roles: ['BAC_SI', 'CHU_NHIEM'],
     element: <LuotKhamPage />,
-    rieng: { BAC_SI: { label: 'Sổ khám', icon: <SolutionOutlined /> } },
+    rieng: {
+      BAC_SI: { label: 'Sổ khám', icon: <SolutionOutlined /> },
+      CHU_NHIEM: { label: 'Sổ khám', icon: <SolutionOutlined /> },
+    },
   },
   {
     path: '/benh-an',
@@ -103,15 +104,8 @@ export const ROUTES: AppRoute[] = [
     path: '/chuyen-tuyen',
     label: 'Chuyển tuyến',
     icon: <SendOutlined />,
-    roles: ['BAC_SI', 'CHU_NHIEM', 'VAN_THU'],
+    roles: ['BAC_SI', 'CHU_NHIEM'],
     element: <ChuyenTuyenPage />,
-  },
-  {
-    path: '/duyet',
-    label: 'Duyệt phiếu',
-    icon: <AuditOutlined />,
-    roles: ['CHU_NHIEM'],
-    element: <DuyetPage />,
   },
   {
     path: '/phieu-kham',
@@ -143,7 +137,7 @@ export const ROUTES: AppRoute[] = [
     path: '/hoc-vien',
     label: 'Học viên',
     icon: <TeamOutlined />,
-    roles: ['VAN_THU', 'BAC_SI', 'CHU_NHIEM', 'QUAN_Y_TD'],
+    roles: ['VAN_THU', 'CHU_NHIEM', 'QUAN_Y_TD'],
     element: <HocVienPage />,
   },
   {

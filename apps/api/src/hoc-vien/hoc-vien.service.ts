@@ -1,4 +1,10 @@
-import { BadRequestException, Inject, Injectable, NotFoundException } from '@nestjs/common';
+import {
+  BadRequestException,
+  ForbiddenException,
+  Inject,
+  Injectable,
+  NotFoundException,
+} from '@nestjs/common';
 import sql from 'mssql';
 import { DB_POOL } from '../db/db.module';
 import { withSession, type SessionUser } from '../db/session';
@@ -34,6 +40,21 @@ const SAP_DAY_DU = {
 /** Chi tiết hồ sơ hiện 4 số cuối CCCD (K5); view của quân y tiểu đoàn không có cột này. */
 const cheCccd = (user: SessionUser) =>
   user.vaiTro === 'QUAN_Y_TD' ? '' : `, '********' + RIGHT(SoCCCD, 4) AS SoCCCDChe`;
+
+/**
+ * Bác sĩ chỉ cần hồ sơ của người mình đang phải xử lý: có yêu cầu khám, bệnh án, phiếu
+ * hoặc giấy chuyển tuyến còn mở, hoặc vừa khám trong 24 giờ.
+ */
+const DANG_DUOC_CHAM_SOC = `
+  EXISTS (SELECT 1 FROM dbo.YEU_CAU_KHAM WHERE ID_HV = @hv
+            AND TrangThai IN ('DA_GUI', 'DA_TIEP_NHAN', 'DANG_KHAM'))
+  OR EXISTS (SELECT 1 FROM dbo.BENH_AN WHERE ID_HV = @hv AND TrangThai = 'DANG_DIEU_TRI')
+  OR EXISTS (SELECT 1 FROM dbo.PHIEU_KHAM WHERE ID_HV = @hv
+               AND TrangThai IN ('DANG_KHAM', 'TRA_LAI'))
+  OR EXISTS (SELECT 1 FROM dbo.GIAY_CHUYEN_TUYEN WHERE ID_HV = @hv
+               AND TrangThai IN ('CHO_DUYET', 'DA_DUYET', 'DA_CHUYEN'))
+  OR EXISTS (SELECT 1 FROM dbo.LUOT_KHAM WHERE ID_HV = @hv
+               AND ThoiDiem >= DATEADD(hour, -24, SYSDATETIME()))`;
 
 @Injectable()
 export class HocVienService {
@@ -74,6 +95,62 @@ export class HocVienService {
         .query(`SELECT ${cols}${cheCccd(user)} FROM ${from} WHERE ID_HV = @id`);
       if (r.recordset.length === 0) throw new NotFoundException('Không tìm thấy học viên');
       return r.recordset[0];
+    });
+  }
+
+  /** Các lần khám, bệnh án đã có và phiếu khám định kỳ đã duyệt gần nhất. */
+  tienSu(user: SessionUser, id: number) {
+    return withSession(this.pool, user, async (tx) => {
+      const req = () => new sql.Request(tx).input('hv', sql.Int, id);
+      if (user.vaiTro === 'BAC_SI') {
+        const dang = await req().query(`SELECT 1 AS ok WHERE ${DANG_DUOC_CHAM_SOC}`);
+        if (dang.recordset.length === 0) {
+          throw new ForbiddenException('Chỉ xem được tiền sử của người đang được khám, điều trị');
+        }
+      }
+      const lk = await req().query(`
+        SELECT TOP 30 l.ID_LK, l.ThoiDiem, l.LoaiKham, l.NhomBenh, l.ChanDoan,
+          (SELECT STRING_AGG(c.TenThuoc, N', ')
+             FROM dbo.DON_THUOC AS t
+             JOIN dbo.CHI_TIET_DON_THUOC AS c ON c.ID_DT = t.ID_DT
+            WHERE t.ID_LK = l.ID_LK) AS Thuoc
+        FROM dbo.LUOT_KHAM AS l WHERE l.ID_HV = @hv ORDER BY l.ThoiDiem DESC`);
+      const ba = await req().query(`
+        SELECT ID_BA, NgayVaoVien, NgayRaVien, ChanDoanVaoVien, ChanDoanRaVien, TrangThai
+        FROM dbo.BENH_AN WHERE ID_HV = @hv ORDER BY NgayVaoVien DESC`);
+      const pk = await req().query(`
+        SELECT TOP 1 NgayKham, LoaiSucKhoe, KetLuan FROM dbo.PHIEU_KHAM
+        WHERE ID_HV = @hv AND TrangThai = 'DA_DUYET' ORDER BY NgayKham DESC`);
+      const giay = await req().query(`
+        SELECT SoGiay, NgayViet, NoiChuyenDen, LyDoChuyen, TrangThai
+        FROM dbo.GIAY_CHUYEN_TUYEN WHERE ID_HV = @hv AND TrangThai <> 'HUY'
+        ORDER BY NgayViet DESC`);
+      const cacPhieu = await req().query(`
+        SELECT ID_PK, NgayKham, LoaiSucKhoe, KetLuan FROM dbo.PHIEU_KHAM
+        WHERE ID_HV = @hv AND TrangThai = 'DA_DUYET' ORDER BY NgayKham DESC`);
+      return {
+        luotKham: lk.recordset,
+        benhAn: ba.recordset,
+        phieu: pk.recordset[0] ?? null,
+        phieuCu: cacPhieu.recordset,
+        giayChuyen: giay.recordset,
+      };
+    });
+  }
+
+  /** Các kết quả đã gửi về tiểu đoàn cho một học viên của đơn vị. */
+  ketQuaTomTat(user: SessionUser, id: number) {
+    return withSession(this.pool, user, async (tx) => {
+      const req = () => new sql.Request(tx).input('hv', sql.Int, id);
+      const co = await req().query(`SELECT 1 AS ok FROM dbo.v_TD_HocVien WHERE ID_HV = @hv`);
+      if (co.recordset.length === 0) throw new NotFoundException('Không tìm thấy học viên');
+      const r = await req().query(`
+        SELECT k.ID_YC, k.KetLuanChung, k.LoiDan, k.CanTheoDoi, k.CanChuyenTuyen, k.NgayTra
+        FROM dbo.v_TD_KetQuaTomTat AS k
+        JOIN dbo.v_TD_YeuCau AS y ON y.ID_YC = k.ID_YC
+        WHERE y.ID_HV = @hv
+        ORDER BY k.NgayTra DESC`);
+      return r.recordset;
     });
   }
 

@@ -2,6 +2,7 @@
 import { render, screen } from '@testing-library/react';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { App as AntApp } from 'antd';
+import { MemoryRouter } from 'react-router-dom';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { AuthCtx } from './auth/useAuth';
 import { KhamBenhPage } from './pages/kham-benh/KhamBenhPage';
@@ -28,20 +29,22 @@ function hien(trangThai: string, luotKham: object[]) {
     }),
   );
   render(
-    <AuthCtx.Provider
-      value={{
-        user: { idNd: 2, hoTen: 'Bác sĩ', vaiTro: 'BAC_SI', idTd: null },
-        isLoading: false,
-        login: async () => {},
-        logout: async () => {},
-      }}
-    >
-      <AntApp>
-        <QueryClientProvider client={new QueryClient()}>
-          <KhamBenhPage />
-        </QueryClientProvider>
-      </AntApp>
-    </AuthCtx.Provider>,
+    <MemoryRouter>
+      <AuthCtx.Provider
+        value={{
+          user: { idNd: 2, hoTen: 'Bác sĩ', vaiTro: 'BAC_SI', idTd: null },
+          isLoading: false,
+          login: async () => {},
+          logout: async () => {},
+        }}
+      >
+        <AntApp>
+          <QueryClientProvider client={new QueryClient()}>
+            <KhamBenhPage />
+          </QueryClientProvider>
+        </AntApp>
+      </AuthCtx.Provider>
+    </MemoryRouter>,
   );
 }
 
@@ -64,14 +67,12 @@ describe('Khám bệnh', () => {
     expect(nut(/Gửi về tiểu đoàn/)).toBeNull();
   });
 
-  it('đã ghi lượt khám: kê đơn, xử trí và trả kết quả', async () => {
+  it('đã ghi lượt khám: mặc định cho về, kê đơn và trả kết quả', async () => {
     hien('DANG_KHAM', [
       { ID_LK: 9, ID_HV: 3, HoTen: 'Lê Hoàng Long', LoaiKham: 'NGOAI_TRU', ChanDoan: 'Viêm họng' },
     ]);
     await screen.findByRole('button', { name: /Gửi về tiểu đoàn/ });
     expect(nut(/Kê đơn/)).not.toBeNull();
-    expect(nut(/Chuyển tuyến/)).not.toBeNull();
-    expect(nut(/Lập bệnh án/)).not.toBeNull();
     expect(screen.getByLabelText('Kết luận')).toHaveValue('Viêm họng');
   });
 });

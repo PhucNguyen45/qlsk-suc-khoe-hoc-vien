@@ -1,3 +1,4 @@
+import { Type } from 'class-transformer';
 import {
   IsIn,
   IsInt,
@@ -16,6 +17,7 @@ import { Trim } from '../common/transforms';
 export const TRANG_THAI_BA = ['DANG_DIEU_TRI', 'DA_RA_VIEN', 'DA_CHUYEN_TUYEN'] as const;
 
 export class BenhAnQuery extends PagingQuery {
+  @IsOptional() @Type(() => Number) @IsInt() idLk?: number;
   @IsOptional() @IsIn(TRANG_THAI_BA) trangThai?: (typeof TRANG_THAI_BA)[number];
 }
 

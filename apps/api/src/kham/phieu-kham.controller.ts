@@ -89,7 +89,8 @@ export class PhieuKhamController {
     return this.svc.traLai(user, id, dto);
   }
 
-  @Roles('CHU_NHIEM', 'BAC_SI')
+  // Phiếu đã duyệt bị khóa với bác sĩ; chỉ người duyệt được sửa, kèm lý do
+  @Roles('CHU_NHIEM')
   @Patch(':id')
   suaDaDuyet(
     @CurrentUser() user: SessionUser,

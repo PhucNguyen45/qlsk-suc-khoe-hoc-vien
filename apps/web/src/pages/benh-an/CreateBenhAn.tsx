@@ -2,42 +2,37 @@ import { Form, Input } from 'antd';
 import { PlusOutlined } from '@ant-design/icons';
 import { FormModal } from '../../components/FormModal';
 import { useApiAction } from '../../api/mutate';
-import { HocVienSelect } from '../../components/selects/HocVienSelect';
+import { NhomBenhSelect } from '../../components/selects/NhomBenhSelect';
 import type { LuotKham } from '../../types/schema';
 
 interface Vals {
-  idHv: number;
   lyDoVaoVien: string;
   nhomBenh?: string;
   chanDoanVaoVien?: string;
 }
 
-/** Lập bệnh án nội trú; có luotKham thì lấy sẵn học viên, nhóm bệnh, chẩn đoán. */
-export function CreateBenhAn({ luotKham }: { luotKham?: LuotKham }) {
+/** Nhập viện từ một lượt khám: lấy sẵn triệu chứng, nhóm bệnh, chẩn đoán. */
+export function CreateBenhAn({ luotKham }: { luotKham: LuotKham }) {
   const mut = useApiAction<Vals>({
     method: 'POST',
     path: () => '/benh-an',
-    body: (v) => ({ ...v, idLk: luotKham?.ID_LK }),
-    invalidate: ['benh-an', 'ca-dieu-tri'],
+    body: (v) => ({ ...v, idHv: luotKham.ID_HV, idLk: luotKham.ID_LK }),
+    invalidate: ['benh-an', 'ca-dieu-tri', 'luot-kham'],
     successText: 'Đã lập bệnh án',
   });
   return (
     <FormModal<Vals>
-      title={luotKham ? `Nhập viện: ${luotKham.HoTen}` : 'Lập bệnh án'}
-      buttonLabel={luotKham ? 'Lập bệnh án' : 'Bệnh án mới'}
-      buttonType={luotKham ? 'default' : 'primary'}
+      title={`Nhập viện: ${luotKham.HoTen}`}
+      buttonLabel="Lập bệnh án"
       buttonIcon={<PlusOutlined />}
       width={640}
       initialValues={{
-        idHv: luotKham?.ID_HV,
-        nhomBenh: luotKham?.NhomBenh ?? undefined,
-        chanDoanVaoVien: luotKham?.ChanDoan ?? undefined,
+        lyDoVaoVien: luotKham.TrieuChung ?? undefined,
+        nhomBenh: luotKham.NhomBenh ?? undefined,
+        chanDoanVaoVien: luotKham.ChanDoan ?? undefined,
       }}
       onSubmit={(v) => mut.mutateAsync(v)}
     >
-      <Form.Item name="idHv" label="Học viên" rules={[{ required: true }]} hidden={!!luotKham}>
-        <HocVienSelect />
-      </Form.Item>
       <Form.Item
         name="lyDoVaoVien"
         label="Lý do vào viện"
@@ -46,7 +41,7 @@ export function CreateBenhAn({ luotKham }: { luotKham?: LuotKham }) {
         <Input.TextArea rows={2} maxLength={500} />
       </Form.Item>
       <Form.Item name="nhomBenh" label="Nhóm bệnh chính">
-        <Input maxLength={150} placeholder="Ví dụ: Hô hấp" />
+        <NhomBenhSelect />
       </Form.Item>
       <Form.Item name="chanDoanVaoVien" label="Chẩn đoán vào viện">
         <Input.TextArea rows={2} maxLength={500} />

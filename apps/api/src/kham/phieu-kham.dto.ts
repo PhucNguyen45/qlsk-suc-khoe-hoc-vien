@@ -25,16 +25,16 @@ export class PhieuKhamQuery extends PagingQuery {
 /** Ngày khám và thể lực, sửa được khi phiếu chưa gửi duyệt. */
 export class TheLucDto {
   @IsDateString() ngayKham!: string;
-  @IsOptional() @IsNumber() @Min(0) @Max(999) chieuCao?: number;
-  @IsOptional() @IsNumber() @Min(0) @Max(999) canNang?: number;
+  @IsOptional() @IsNumber() @Min(100) @Max(220) chieuCao?: number;
+  @IsOptional() @IsNumber() @Min(20) @Max(200) canNang?: number;
 }
 
 export class CreatePhieuKhamDto {
   @IsInt() idHv!: number;
   @IsInt() idDk!: number;
   @IsDateString() ngayKham!: string;
-  @IsOptional() @IsNumber() @Min(0) @Max(999) chieuCao?: number;
-  @IsOptional() @IsNumber() @Min(0) @Max(999) canNang?: number;
+  @IsOptional() @IsNumber() @Min(100) @Max(220) chieuCao?: number;
+  @IsOptional() @IsNumber() @Min(20) @Max(200) canNang?: number;
 }
 
 export class ChiTieuItemDto {

@@ -62,7 +62,7 @@ export function PhieuChiTietPage() {
                 <DuyetPhieu phieu={phieu} buttonType="primary" />
               </>
             )}
-            {tt === 'DA_DUYET' && user?.vaiTro !== 'VAN_THU' && <SuaPhieuDaDuyet phieu={phieu} />}
+            {tt === 'DA_DUYET' && user?.vaiTro === 'CHU_NHIEM' && <SuaPhieuDaDuyet phieu={phieu} />}
             {tt === 'DA_DUYET' && user?.vaiTro !== 'BAC_SI' && <InPhieu phieu={phieu} />}
           </>
         }

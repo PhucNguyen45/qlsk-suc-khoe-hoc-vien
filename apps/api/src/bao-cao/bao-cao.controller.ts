@@ -1,7 +1,7 @@
-import { Controller, Get, Query } from '@nestjs/common';
+import { Controller, Get, Post, Query } from '@nestjs/common';
 import { BaoCaoService } from './bao-cao.service';
 import { LoaiSucKhoeQuery, NhomBenhQuery, TongHopQuery } from './bao-cao.dto';
-import { CurrentUser, Roles } from '../common/decorators';
+import { CurrentUser, IdParam, Roles } from '../common/decorators';
 import type { SessionUser } from '../db/session';
 
 @Roles('CHU_NHIEM', 'VAN_THU')
@@ -22,6 +22,12 @@ export class BaoCaoController {
   @Get('tong-hop')
   tongHop(@CurrentUser() user: SessionUser, @Query() query: TongHopQuery) {
     return this.svc.tongHop(user, query.idDk);
+  }
+
+  @Roles('CHU_NHIEM')
+  @Post('tong-hop/:id/duyet')
+  duyet(@CurrentUser() user: SessionUser, @IdParam() id: number) {
+    return this.svc.duyet(user, id);
   }
 
   @Get('nhom-benh')
