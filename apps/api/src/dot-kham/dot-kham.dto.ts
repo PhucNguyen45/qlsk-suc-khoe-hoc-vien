@@ -33,3 +33,7 @@ export class GuiLichDto {
   @ArrayMaxSize(50)
   lich!: LichItemDto[];
 }
+
+export class DoiLichDto {
+  @IsDateString() ngayGioKham!: string;
+}

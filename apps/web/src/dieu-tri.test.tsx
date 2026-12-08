@@ -20,10 +20,10 @@ function nut(vaiTro: Role, TrangThai: TrangThaiGiay): string[] {
 }
 
 describe('Thao tác giấy chuyển tuyến', () => {
-  it('chờ duyệt: chủ nhiệm duyệt hoặc hủy, bác sĩ chỉ hủy, văn thư không làm gì', () => {
+  it('chờ duyệt: chủ nhiệm duyệt hoặc hủy, bác sĩ chỉ hủy, văn thư sửa hoặc hủy', () => {
     expect(nut('CHU_NHIEM', 'CHO_DUYET')).toEqual(['Duyệt', 'Hủy giấy']);
     expect(nut('BAC_SI', 'CHO_DUYET')).toEqual(['Hủy giấy']);
-    expect(nut('VAN_THU', 'CHO_DUYET')).toEqual([]);
+    expect(nut('VAN_THU', 'CHO_DUYET')).toEqual(['Sửa', 'Hủy giấy']);
   });
 
   it('đã duyệt thì chuyển đi; đã chuyển thì ghi kết quả; xong thì hết thao tác', () => {

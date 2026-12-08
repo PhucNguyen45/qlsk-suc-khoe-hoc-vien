@@ -3,7 +3,7 @@ import { formatDate } from '../../format';
 import { GIOI_TINH } from '../../labels';
 import type { PhieuKhamChiTiet } from '../../types/schema';
 
-/** Phiếu khám sức khỏe định kỳ theo mẫu MB02 (M04). Số CCCD không trả qua API nên ghi tay. */
+/** Phiếu khám sức khỏe định kỳ theo mẫu MB02 (M04). Số CCCD chỉ in 4 số cuối. */
 export function InPhieu({ phieu }: { phieu: PhieuKhamChiTiet }) {
   return (
     <PrintSheet buttonLabel="In phiếu" buttonType="primary">
@@ -17,7 +17,7 @@ export function InPhieu({ phieu }: { phieu: PhieuKhamChiTiet }) {
         {GIOI_TINH[phieu.GioiTinh]?.text}
       </div>
       <div>
-        Ngày sinh: {formatDate(phieu.NgaySinh)} &nbsp; Số CCCD: .................. &nbsp; Đơn vị:{' '}
+        Ngày sinh: {formatDate(phieu.NgaySinh)} &nbsp; Số CCCD: {phieu.SoCCCDChe} &nbsp; Đơn vị:{' '}
         {phieu.TenDonVi}
       </div>
       <b>I. CHỈ SỐ CƠ BẢN</b>

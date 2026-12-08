@@ -9,11 +9,12 @@ import sql from 'mssql';
 import { DB_POOL } from '../db/db.module';
 import { withSession, type SessionUser } from '../db/session';
 import { assertCungHocVien } from '../common/ownership';
-import { offsetOf } from '../common/paging';
+import { offsetOf, sapXep, tiengViet } from '../common/paging';
 import type {
   ChuyenTuyenQuery,
   CreateGiayDto,
   KetQuaChuyenDto,
+  SuaGiayDto,
   TrangThaiGct,
 } from './chuyen-tuyen.dto';
 
@@ -24,7 +25,8 @@ const NHAN = `N'[Kết quả chuyển tuyến ' + g.SoGiay + N']'`;
 const TRUY_VAN = `
   SELECT g.ID_GCT, g.SoGiay, g.ID_HV, h.HoTen, h.CapBac, h.NgaySinh, h.SoBHYT, dv.TenDV AS TenDonVi,
          g.ID_LK, g.ID_BA, g.NgayViet, g.NoiChuyenDen, g.LyDoChuyen, g.TinhTrangHienTai,
-         g.PhuongTien, g.TrangThai, bs.HoTen AS TenBacSiDeNghi, cn.HoTen AS TenNguoiDuyet,
+         g.PhuongTien, g.TrangThai, '********' + RIGHT(h.SoCCCD, 4) AS SoCCCDChe,
+         bs.HoTen AS TenBacSiDeNghi, cn.HoTen AS TenNguoiDuyet,
          nl.HoTen AS TenNguoiLap, kq.ChanDoan AS KetQuaChanDoan,
          LTRIM(STUFF(kq.TrieuChung, 1, LEN(${NHAN}), N'')) AS KetQuaLoiDan
   FROM dbo.GIAY_CHUYEN_TUYEN AS g
@@ -38,6 +40,16 @@ const TRUY_VAN = `
     WHERE l.ID_HV = g.ID_HV AND CHARINDEX(${NHAN}, l.TrieuChung) = 1
     ORDER BY l.ID_LK DESC) AS kq`;
 
+// Số giấy có dạng CT-năm-mã nên sắp theo mã giấy
+const SAP = {
+  SoGiay: 'g.ID_GCT',
+  HoTen: tiengViet('h.HoTen'),
+  NgayViet: 'g.NgayViet',
+  NoiChuyenDen: tiengViet('g.NoiChuyenDen'),
+  LyDoChuyen: tiengViet('g.LyDoChuyen'),
+  TrangThai: 'g.TrangThai',
+};
+
 @Injectable()
 export class ChuyenTuyenService {
   constructor(@Inject(DB_POOL) private readonly pool: sql.ConnectionPool) {}
@@ -50,7 +62,7 @@ export class ChuyenTuyenService {
         .input('size', sql.Int, query.size).query(`
           ${TRUY_VAN}
           WHERE (@tt IS NULL OR g.TrangThai = @tt)
-          ORDER BY g.ID_GCT DESC
+          ORDER BY ${sapXep(query, SAP, ['g.ID_GCT DESC'])}
           OFFSET @off ROWS FETCH NEXT @size ROWS ONLY`);
       return r.recordset;
     });
@@ -111,6 +123,24 @@ export class ChuyenTuyenService {
           WHERE ID_GCT = (SELECT ID_GCT FROM @moi);
           SELECT ID_GCT FROM @moi;`);
       return { idGct: r.recordset[0].ID_GCT };
+    });
+  }
+
+  sua(user: SessionUser, id: number, dto: SuaGiayDto) {
+    return withSession(this.pool, user, async (tx) => {
+      const r = await new sql.Request(tx)
+        .input('id', sql.Int, id)
+        .input('noi', sql.NVarChar(100), dto.noiChuyenDen)
+        .input('ly', sql.NVarChar(500), dto.lyDoChuyen)
+        .input('tt', sql.NVarChar(500), dto.tinhTrangHienTai ?? null)
+        .input('pt', sql.NVarChar(100), dto.phuongTien ?? null).query(`
+          UPDATE dbo.GIAY_CHUYEN_TUYEN
+          SET NoiChuyenDen = @noi, LyDoChuyen = @ly, TinhTrangHienTai = @tt, PhuongTien = @pt
+          WHERE ID_GCT = @id AND TrangThai = 'CHO_DUYET'`);
+      if (r.rowsAffected[0] === 0) {
+        throw new ConflictException('Chỉ sửa được giấy đang chờ duyệt');
+      }
+      return { idGct: id };
     });
   }
 

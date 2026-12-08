@@ -1,8 +1,14 @@
-import { Body, Controller, Get, Post, Query } from '@nestjs/common';
+import { Body, Controller, Get, Post, Put, Query } from '@nestjs/common';
 import { CurrentUser, IdParam, Roles } from '../common/decorators';
 import { GhiNhatKy } from '../common/nhat-ky';
 import type { SessionUser } from '../db/session';
-import { ChuyenTuyenQuery, CreateGiayDto, KetQuaChuyenDto, NguonQuery } from './chuyen-tuyen.dto';
+import {
+  ChuyenTuyenQuery,
+  CreateGiayDto,
+  KetQuaChuyenDto,
+  NguonQuery,
+  SuaGiayDto,
+} from './chuyen-tuyen.dto';
 import { ChuyenTuyenService } from './chuyen-tuyen.service';
 
 @Controller('chuyen-tuyen')
@@ -43,7 +49,14 @@ export class ChuyenTuyenController {
     return this.svc.duyet(user, id);
   }
 
-  @Roles('BAC_SI', 'CHU_NHIEM')
+  @Roles('VAN_THU')
+  @GhiNhatKy('SUA', 'GIAY_CHUYEN_TUYEN')
+  @Put(':id')
+  sua(@CurrentUser() user: SessionUser, @IdParam() id: number, @Body() dto: SuaGiayDto) {
+    return this.svc.sua(user, id, dto);
+  }
+
+  @Roles('BAC_SI', 'CHU_NHIEM', 'VAN_THU')
   @GhiNhatKy('HUY', 'GIAY_CHUYEN_TUYEN')
   @Post(':id/huy')
   huy(@CurrentUser() user: SessionUser, @IdParam() id: number) {

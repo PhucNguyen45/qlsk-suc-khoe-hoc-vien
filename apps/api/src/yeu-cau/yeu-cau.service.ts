@@ -2,7 +2,7 @@ import { BadRequestException, Inject, Injectable, NotFoundException } from '@nes
 import sql from 'mssql';
 import { DB_POOL } from '../db/db.module';
 import { withSession, type SessionUser } from '../db/session';
-import { offsetOf, type PagingQuery } from '../common/paging';
+import { offsetOf, sapXep, tiengViet, type PagingQuery } from '../common/paging';
 import { assertCungHocVien } from '../common/ownership';
 import type { CreateYeuCauDto, KetQuaTomTatDto, TrangThaiYeuCauDto } from './yeu-cau.dto';
 
@@ -12,6 +12,14 @@ const NGUON_BENH_XA = `(
   SELECT y.ID_YC, y.ID_TD, y.ID_HV, h.HoTen, y.NgayTao, y.MucDo, y.TrangThai,
          y.LyDoTraLai, y.LyDoHuy, y.ID_NguoiTiepNhan
   FROM dbo.YEU_CAU_KHAM AS y JOIN dbo.HOC_VIEN AS h ON h.ID_HV = y.ID_HV)`;
+
+const SAP = {
+  ID_YC: 'yc.ID_YC',
+  HoTen: tiengViet('yc.HoTen'),
+  NgayTao: 'yc.NgayTao',
+  MucDo: 'yc.MucDo',
+  TrangThai: 'yc.TrangThai',
+};
 
 @Injectable()
 export class YeuCauService {
@@ -45,7 +53,7 @@ export class YeuCauService {
         .input('size', sql.Int, paging.size).query(`
           SELECT * FROM ${from} AS yc
           WHERE (@tt IS NULL OR yc.TrangThai = @tt)
-          ORDER BY CASE yc.MucDo WHEN 'KHAN' THEN 0 ELSE 1 END, yc.NgayTao
+          ORDER BY ${sapXep(paging, SAP, ["CASE yc.MucDo WHEN 'KHAN' THEN 0 ELSE 1 END", 'yc.NgayTao', 'yc.ID_YC'])}
           OFFSET @off ROWS FETCH NEXT @size ROWS ONLY`);
       return r.recordset;
     });

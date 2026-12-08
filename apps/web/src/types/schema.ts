@@ -77,6 +77,8 @@ export interface HocVienRow extends VTdHocVien {
   SoBHYT?: string | null;
   SDT?: string | null;
   DiUng?: string | null;
+  /** Chỉ có ở chi tiết hồ sơ: 4 số cuối. */
+  SoCCCDChe?: string;
 }
 
 export interface LichSuYeuCau {
@@ -125,6 +127,34 @@ export interface DotKham {
   NgayKetThuc: string; // DATE
   ThoiHanXacNhan: string | null; // DATE
   TrangThai: TrangThaiDot;
+  SoLich: number;
+  SoXacNhan: number;
+}
+
+// GET /dot-kham/:id/lich
+export interface LichCuaDot {
+  ID_LICH: number;
+  ID_TD: number;
+  TenTieuDoan: string;
+  NgayGioKham: string;
+  TrangThaiXacNhan: 'CHO_XAC_NHAN' | 'DA_XAC_NHAN';
+  TenNguoiXacNhan: string | null;
+}
+
+// GET /bao-cao/tong-hop
+export interface BaoCaoTongHop {
+  dot: { TenDot: string; NgayBatDau: string; NgayKetThuc: string };
+  donVi: (Record<`Loai${1 | 2 | 3 | 4 | 5 | 6}`, number> & {
+    TenTieuDoan: string;
+    TenDonVi: string;
+    TongQS: number;
+    DaKham: number;
+  })[];
+  luotKham: number;
+  benhAn: number;
+  giayChuyen: number;
+  ketQuaTuyenTren: number;
+  nhomBenh: { NhomBenh: string; So: number }[];
 }
 
 export interface PhieuKham {
@@ -159,6 +189,7 @@ export interface ChuyenKhoaPhieu {
 
 // GET /phieu-kham/:id
 export interface PhieuKhamChiTiet extends PhieuKhamRow {
+  SoCCCDChe: string;
   DiUng: string | null;
   ChieuCao: number | null;
   CanNang: number | null;
@@ -274,6 +305,7 @@ export interface GiayChuyen {
   CapBac: string | null;
   NgaySinh: string;
   SoBHYT: string | null;
+  SoCCCDChe: string;
   TenDonVi: string;
   ID_LK: number | null;
   ID_BA: number | null;

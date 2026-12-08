@@ -1,6 +1,6 @@
-import { Body, Controller, Get, Post, Query } from '@nestjs/common';
+import { Body, Controller, Get, Post, Put, Query } from '@nestjs/common';
 import { HocVienService } from './hoc-vien.service';
-import { CreateHocVienDto } from './hoc-vien.dto';
+import { CreateHocVienDto, UpdateHocVienDto } from './hoc-vien.dto';
 import { CurrentUser, IdParam, Roles } from '../common/decorators';
 import { PagingQuery } from '../common/paging';
 import { GhiNhatKy } from '../common/nhat-ky';
@@ -35,5 +35,12 @@ export class HocVienController {
   @Post()
   create(@CurrentUser() user: SessionUser, @Body() dto: CreateHocVienDto) {
     return this.svc.create(user, dto);
+  }
+
+  @Roles('VAN_THU')
+  @GhiNhatKy('SUA', 'HOC_VIEN')
+  @Put(':id')
+  update(@CurrentUser() user: SessionUser, @IdParam() id: number, @Body() dto: UpdateHocVienDto) {
+    return this.svc.update(user, id, dto);
   }
 }

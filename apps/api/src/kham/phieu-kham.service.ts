@@ -9,7 +9,7 @@ import {
 import sql from 'mssql';
 import { DB_POOL } from '../db/db.module';
 import { withSession, type SessionUser } from '../db/session';
-import { offsetOf } from '../common/paging';
+import { offsetOf, sapXep, tiengViet } from '../common/paging';
 import type {
   ChiTieuDto,
   ChuyenKhoaDto,
@@ -23,6 +23,15 @@ import type {
 
 // PHIEU_KHAM.TrangThai
 type TrangThaiPhieu = 'DANG_KHAM' | 'CHO_DUYET' | 'DA_DUYET' | 'TRA_LAI';
+
+const SAP = {
+  ID_PK: 'p.ID_PK',
+  HoTen: tiengViet('h.HoTen'),
+  TenDot: tiengViet('d.TenDot'),
+  NgayKham: 'p.NgayKham',
+  LoaiSucKhoe: 'p.LoaiSucKhoe',
+  TrangThai: 'p.TrangThai',
+};
 
 @Injectable()
 export class PhieuKhamService {
@@ -43,7 +52,7 @@ export class PhieuKhamService {
           JOIN dbo.HOC_VIEN AS h ON h.ID_HV = p.ID_HV
           JOIN dbo.DOT_KHAM AS d ON d.ID_DK = p.ID_DK
           WHERE (@tt IS NULL OR p.TrangThai = @tt)
-          ORDER BY p.ID_PK DESC
+          ORDER BY ${sapXep(query, SAP, ['p.ID_PK DESC'])}
           OFFSET @off ROWS FETCH NEXT @size ROWS ONLY`);
       return r.recordset;
     });
@@ -57,6 +66,7 @@ export class PhieuKhamService {
                p.LoaiSucKhoe, p.KetLuan, p.TrangThai, p.NgayDuyet,
                bs.HoTen AS TenBacSi, cn.HoTen AS TenNguoiDuyet,
                h.NgaySinh, h.GioiTinh, h.CapBac, dv.TenDV AS TenDonVi,
+               '********' + RIGHT(h.SoCCCD, 4) AS SoCCCDChe,
                CASE WHEN p.TrangThai = 'TRA_LAI' THEN
                  (SELECT TOP 1 n.LyDo FROM dbo.NHAT_KY AS n
                   WHERE n.BangDuLieu = N'PHIEU_KHAM' AND n.HanhDong = N'TRA_LAI_PHIEU'

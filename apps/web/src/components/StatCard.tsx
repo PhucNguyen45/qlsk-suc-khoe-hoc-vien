@@ -36,7 +36,16 @@ export function StatCard(props: {
         <Flex
           align="center"
           justify="center"
-          style={{ width: 44, height: 44, borderRadius: 12, fontSize: 20, color, background }}
+          // Nhãn dài xuống dòng không được bóp ô biểu tượng
+          style={{
+            flexShrink: 0,
+            width: 44,
+            height: 44,
+            borderRadius: 12,
+            fontSize: 20,
+            color,
+            background,
+          }}
         >
           {props.icon}
         </Flex>

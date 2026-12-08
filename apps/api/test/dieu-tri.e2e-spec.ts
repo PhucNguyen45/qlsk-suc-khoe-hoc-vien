@@ -162,9 +162,6 @@ describe('Ca đang điều trị (M14)', () => {
         .post(`/api/benh-an/${xong.idBa}/ket-thuc`)
         .send({ chanDoanRaVien: 'Khỏi', tinhTrangRaVien: 'Khỏi' }),
     );
-    // Danh sách người bệnh chỉ dành cho chủ nhiệm (chức năng 4.2), văn thư bị từ chối
-    const vanThu = await login(app, 'vanthu');
-    expect((await vanThu.get('/api/bao-cao/ca-dieu-tri')).status).toBe(403);
     const res = await (await login(app, 'chunhiem')).get('/api/bao-cao/ca-dieu-tri');
     expect(res.status).toBe(200);
     const ids = res.body.map((r: { ID_BA: number }) => r.ID_BA);

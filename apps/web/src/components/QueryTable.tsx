@@ -5,6 +5,7 @@ import { keepPreviousData, useQuery } from '@tanstack/react-query';
 import { useState, type ReactNode } from 'react';
 import { api } from '../api/client';
 import { PageHeader } from './PageHeader';
+import { coSapXep } from './sapXep';
 
 const PAGE_SIZE = 20;
 
@@ -37,15 +38,23 @@ export function QueryTable<T extends object>(props: {
   for (const [k, v] of Object.entries(props.params ?? {})) if (v) dieuKien.set(k, v);
   const filterKey = dieuKien.toString();
 
-  // Đổi điều kiện lọc thì quay về trang 1
-  const [pageState, setPageState] = useState({ page: 1, filterKey });
-  const page = pageState.filterKey === filterKey ? pageState.page : 1;
-  const setPage = (next: number) => setPageState({ page: next, filterKey });
+  // Bảng phân trang: máy chủ sắp trên toàn bộ dữ liệu, không chỉ trang đang xem
+  const [sap, setSap] = useState<{ cot: string; chieu: 'asc' | 'desc' }>();
+
+  // Đổi điều kiện lọc hoặc cách sắp thì quay về trang 1
+  const khoaTrang = `${filterKey}|${sap?.cot}|${sap?.chieu}`;
+  const [pageState, setPageState] = useState({ page: 1, khoaTrang });
+  const page = pageState.khoaTrang === khoaTrang ? pageState.page : 1;
+  const setPage = (next: number) => setPageState({ page: next, khoaTrang });
 
   const query = new URLSearchParams(
     props.paged ? { page: String(page), size: String(PAGE_SIZE) } : {},
   );
   dieuKien.forEach((v, k) => query.set(k, v));
+  if (sap) {
+    query.set('sap', sap.cot);
+    query.set('chieu', sap.chieu);
+  }
   const url = query.size ? `${props.path}?${query}` : props.path;
 
   const q = useQuery({
@@ -63,6 +72,19 @@ export function QueryTable<T extends object>(props: {
     placeholderData: keepPreviousData,
   });
   const soTrang = dem.data && Math.max(1, Math.ceil(dem.data.tong / PAGE_SIZE));
+
+  const columns: ColumnsType<T> = props.paged
+    ? props.columns.map((c) =>
+        'dataIndex' in c && c.dataIndex
+          ? {
+              ...c,
+              sorter: true,
+              sortOrder:
+                sap?.cot === c.dataIndex ? (sap.chieu === 'asc' ? 'ascend' : 'descend') : null,
+            }
+          : c,
+      )
+    : coSapXep(props.columns);
 
   return (
     <>
@@ -102,7 +124,16 @@ export function QueryTable<T extends object>(props: {
         )}
         <Table<T>
           rowKey={props.rowKey as string | ((row: T) => string)}
-          columns={props.columns}
+          columns={columns}
+          onChange={(_, __, sorter, { action }) => {
+            if (!props.paged || action !== 'sort') return;
+            const s = Array.isArray(sorter) ? sorter[0] : sorter;
+            setSap(
+              s.order
+                ? { cot: String(s.field), chieu: s.order === 'ascend' ? 'asc' : 'desc' }
+                : undefined,
+            );
+          }}
           dataSource={rows}
           loading={q.isLoading}
           // Chỉ cuộn ngang khi màn hình hẹp; rộng hơn thì chữ tự xuống dòng

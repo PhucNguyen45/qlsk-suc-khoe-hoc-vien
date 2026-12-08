@@ -1,3 +1,4 @@
+import { coSapXep } from '../../components/sapXep';
 import { Card, Descriptions, Empty, Flex, Table, Tag } from 'antd';
 import { formatDate, formatDateTime } from '../../format';
 import type { PhieuKhamChiTiet } from '../../types/schema';
@@ -53,11 +54,11 @@ export function XemKetQuaPhieu({ phieu }: { phieu: PhieuKhamChiTiet }) {
             size="small"
             pagination={false}
             dataSource={chuyenKhoa}
-            columns={[
+            columns={coSapXep<PhieuKhamChiTiet['chuyenKhoa'][number]>([
               { title: 'Chuyên khoa', dataIndex: 'TenCK' },
               { title: 'Điểm', dataIndex: 'DiemSo' },
               { title: 'Nhận xét', dataIndex: 'LyDo' },
-            ]}
+            ])}
           />
         )}
       </Card>

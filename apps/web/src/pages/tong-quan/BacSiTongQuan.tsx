@@ -60,9 +60,7 @@ export function BacSiTongQuan() {
       <Col xs={24} sm={12} xl={6}>
         <StatCard
           label="Phiếu định kỳ cần nhập"
-          value={
-            phieu.data?.filter((p) => ['DANG_KHAM', 'TRA_LAI'].includes(p.TrangThai)).length
-          }
+          value={phieu.data?.filter((p) => ['DANG_KHAM', 'TRA_LAI'].includes(p.TrangThai)).length}
           icon={<FileDoneOutlined />}
           onClick={() => navigate('/phieu-kham')}
         />

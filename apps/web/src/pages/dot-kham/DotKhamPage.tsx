@@ -1,48 +1,128 @@
+import { useState } from 'react';
+import { Button, Flex, Popconfirm, Typography } from 'antd';
 import type { ColumnsType } from 'antd/es/table';
+import { useApiAction } from '../../api/mutate';
 import { QueryTable } from '../../components/QueryTable';
 import { StatusTag } from '../../components/StatusTag';
 import { formatDate } from '../../format';
 import { LOAI_DOT, TRANG_THAI_DOT, locCot } from '../../labels';
 import type { DotKham } from '../../types/schema';
+import { ChiTietDot } from './ChiTietDot';
 import { coTheGuiLich } from './coTheGuiLich';
-import { CreateDotKham } from './CreateDotKham';
+import { CreateDotKham, SuaDotKham } from './DotKhamForm';
 import { GuiLich } from './GuiLich';
 
-const columns: ColumnsType<DotKham> = [
-  { title: 'Mã đợt', dataIndex: 'ID_DK' },
-  { title: 'Tên đợt', dataIndex: 'TenDot' },
-  {
-    title: 'Loại',
-    dataIndex: 'LoaiDot',
-    render: (v) => <StatusTag map={LOAI_DOT} value={v} />,
-    ...locCot<DotKham>(LOAI_DOT, 'LoaiDot'),
-  },
-  { title: 'Từ ngày', dataIndex: 'NgayBatDau', render: formatDate },
-  { title: 'Đến ngày', dataIndex: 'NgayKetThuc', render: formatDate },
-  { title: 'Hạn xác nhận', dataIndex: 'ThoiHanXacNhan', render: formatDate },
-  {
-    title: 'Trạng thái',
-    dataIndex: 'TrangThai',
-    render: (v) => <StatusTag map={TRANG_THAI_DOT} value={v} />,
-    ...locCot<DotKham>(TRANG_THAI_DOT, 'TrangThai'),
-  },
-  {
-    title: 'Thao tác',
-    render: (_, r) =>
-      coTheGuiLich(r.TrangThai) ? <GuiLich idDk={r.ID_DK} tenDot={r.TenDot} /> : '—',
-  },
-];
+function ChuyenDot(props: { id: number; viec: string; nhan: string; hoi: string }) {
+  const mut = useApiAction<void>({
+    method: 'POST',
+    path: () => `/dot-kham/${props.id}/${props.viec}`,
+    invalidate: ['dot-kham'],
+    successText: 'Đã cập nhật đợt khám',
+  });
+  return (
+    <Popconfirm title={props.hoi} okText="Đồng ý" cancelText="Không" onConfirm={() => mut.mutate()}>
+      <Button type="link" loading={mut.isPending}>
+        {props.nhan}
+      </Button>
+    </Popconfirm>
+  );
+}
 
 export function DotKhamPage() {
+  const [dangXem, setDangXem] = useState<DotKham | null>(null);
+
+  const columns: ColumnsType<DotKham> = [
+    { title: 'Mã', dataIndex: 'ID_DK' },
+    {
+      title: 'Tên đợt',
+      dataIndex: 'TenDot',
+      width: 200,
+      render: (ten, r) => (
+        <Button
+          type="link"
+          style={{ padding: 0, height: 'auto', whiteSpace: 'normal', textAlign: 'left' }}
+          onClick={() => setDangXem(r)}
+        >
+          {ten}
+        </Button>
+      ),
+    },
+    {
+      title: 'Loại',
+      dataIndex: 'LoaiDot',
+      render: (v) => <StatusTag map={LOAI_DOT} value={v} />,
+      ...locCot<DotKham>(LOAI_DOT, 'LoaiDot'),
+    },
+    // Gộp ngày bắt đầu và kết thúc để bảng vừa màn hình, cột Thao tác không bị khuất
+    {
+      title: 'Thời gian',
+      dataIndex: 'NgayBatDau',
+      render: (v, r) => (
+        <>
+          <div style={{ whiteSpace: 'nowrap' }}>{formatDate(v)}</div>
+          <div style={{ whiteSpace: 'nowrap' }}>đến {formatDate(r.NgayKetThuc)}</div>
+        </>
+      ),
+    },
+    {
+      title: 'Xác nhận',
+      dataIndex: 'SoXacNhan',
+      render: (v, r) => (
+        <>
+          <div>{r.SoLich ? `${v}/${r.SoLich}` : '—'}</div>
+          {r.ThoiHanXacNhan && (
+            <Typography.Text type="secondary" style={{ whiteSpace: 'nowrap' }}>
+              hạn {formatDate(r.ThoiHanXacNhan)}
+            </Typography.Text>
+          )}
+        </>
+      ),
+    },
+    {
+      title: 'Trạng thái',
+      dataIndex: 'TrangThai',
+      render: (v) => <StatusTag map={TRANG_THAI_DOT} value={v} />,
+      ...locCot<DotKham>(TRANG_THAI_DOT, 'TrangThai'),
+    },
+    {
+      title: 'Thao tác',
+      render: (_, r) => (
+        <Flex vertical align="flex-start">
+          {coTheGuiLich(r.TrangThai) && (
+            <>
+              <SuaDotKham dot={r} />
+              <GuiLich idDk={r.ID_DK} tenDot={r.TenDot} />
+            </>
+          )}
+          {r.TrangThai === 'DA_GUI' && (
+            <ChuyenDot id={r.ID_DK} viec="bat-dau" nhan="Bắt đầu khám" hoi="Bắt đầu đợt khám?" />
+          )}
+          {r.TrangThai === 'DANG_KHAM' && (
+            <ChuyenDot
+              id={r.ID_DK}
+              viec="dong"
+              nhan="Đóng đợt"
+              hoi="Đóng đợt? Không mở lại được."
+            />
+          )}
+          {r.TrangThai === 'DA_DONG' && '—'}
+        </Flex>
+      ),
+    },
+  ];
+
   return (
-    <QueryTable<DotKham>
-      title="Đợt khám"
-      subtitle="Lập đợt khám rồi gửi lịch cho từng tiểu đoàn"
-      queryKey="dot-kham"
-      path="/dot-kham"
-      columns={columns}
-      rowKey="ID_DK"
-      toolbar={<CreateDotKham />}
-    />
+    <>
+      <QueryTable<DotKham>
+        title="Đợt khám"
+        subtitle="Lập đợt, gửi lịch và theo dõi tiểu đoàn xác nhận"
+        queryKey="dot-kham"
+        path="/dot-kham"
+        columns={columns}
+        rowKey="ID_DK"
+        toolbar={<CreateDotKham />}
+      />
+      <ChiTietDot dot={dangXem} onClose={() => setDangXem(null)} />
+    </>
   );
 }

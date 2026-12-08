@@ -19,7 +19,11 @@ export function ChuyenTuyenPage() {
   const [trangThai, setTrangThai] = useState<string>(TAT_CA);
 
   const columns: ColumnsType<GiayChuyen> = [
-    { title: 'Số giấy', dataIndex: 'SoGiay' },
+    {
+      title: 'Số giấy',
+      dataIndex: 'SoGiay',
+      render: (v) => <span style={{ whiteSpace: 'nowrap' }}>{v}</span>,
+    },
     { title: 'Học viên', dataIndex: 'HoTen' },
     { title: 'Ngày viết', dataIndex: 'NgayViet', render: formatDate },
     { title: 'Nơi chuyển đến', dataIndex: 'NoiChuyenDen' },

@@ -3,8 +3,17 @@ import { hash } from '@node-rs/argon2';
 import sql from 'mssql';
 import { DB_POOL } from '../db/db.module';
 import { withSession, type SessionUser } from '../db/session';
-import { offsetOf, type PagingQuery } from '../common/paging';
+import { offsetOf, sapXep, tiengViet, type PagingQuery } from '../common/paging';
 import type { CreateTaiKhoanDto, UpdateTaiKhoanDto } from './admin.dto';
+
+const SAP_NHAT_KY = {
+  ThoiDiem: 'n.ThoiDiem',
+  TenDangNhap: 'TenDangNhap',
+  HanhDong: 'n.HanhDong',
+  BangDuLieu: 'n.BangDuLieu',
+  KhoaDuLieu: 'TRY_CAST(n.KhoaDuLieu AS INT)',
+  LyDo: tiengViet('n.LyDo'),
+};
 
 @Injectable()
 export class AdminService {
@@ -76,7 +85,7 @@ export class AdminService {
                  n.HanhDong, n.BangDuLieu, n.KhoaDuLieu, n.LyDo, n.ChiTiet
           FROM dbo.NHAT_KY AS n
           LEFT JOIN dbo.NGUOI_DUNG AS u ON u.ID_ND = n.ID_ND
-          ORDER BY n.ID_NK DESC
+          ORDER BY ${sapXep(paging, SAP_NHAT_KY, ['n.ID_NK DESC'])}
           OFFSET @off ROWS FETCH NEXT @size ROWS ONLY`);
       return r.recordset;
     });

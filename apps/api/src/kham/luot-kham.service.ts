@@ -3,8 +3,17 @@ import sql from 'mssql';
 import { DB_POOL } from '../db/db.module';
 import { withSession, type SessionUser } from '../db/session';
 import { assertCungHocVien } from '../common/ownership';
-import { offsetOf } from '../common/paging';
+import { offsetOf, sapXep, tiengViet } from '../common/paging';
 import type { CreateLuotKhamDto, LuotKhamQuery } from './luot-kham.dto';
+
+const SAP = {
+  ThoiDiem: 'l.ThoiDiem',
+  HoTen: tiengViet('h.HoTen'),
+  LoaiKham: 'l.LoaiKham',
+  NhomBenh: tiengViet('l.NhomBenh'),
+  ChanDoan: tiengViet('l.ChanDoan'),
+  SoDonThuoc: 'SoDonThuoc',
+};
 
 @Injectable()
 export class LuotKhamService {
@@ -24,7 +33,7 @@ export class LuotKhamService {
           JOIN dbo.HOC_VIEN AS h ON h.ID_HV = l.ID_HV
           LEFT JOIN dbo.NGUOI_DUNG AS bs ON bs.ID_ND = l.ID_BS
           WHERE (@hv IS NULL OR l.ID_HV = @hv) AND (@yc IS NULL OR l.ID_YC = @yc)
-          ORDER BY l.ThoiDiem DESC, l.ID_LK DESC
+          ORDER BY ${sapXep(query, SAP, ['l.ThoiDiem DESC', 'l.ID_LK DESC'])}
           OFFSET @off ROWS FETCH NEXT @size ROWS ONLY`);
       return r.recordset;
     });

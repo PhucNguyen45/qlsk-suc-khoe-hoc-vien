@@ -14,14 +14,18 @@ export class NguonQuery {
   @Type(() => Number) @IsInt() idHv!: number;
 }
 
-export class CreateGiayDto {
-  @IsInt() idHv!: number;
-  @IsOptional() @IsInt() idLk?: number;
-  @IsOptional() @IsInt() idBa?: number;
+/** Nội dung giấy: sửa được khi còn chờ duyệt. */
+export class SuaGiayDto {
   @Trim() @IsString() @MinLength(1) @MaxLength(100) noiChuyenDen!: string;
   @Trim() @IsString() @MinLength(1) @MaxLength(500) lyDoChuyen!: string;
   @IsOptional() @IsString() @MaxLength(500) tinhTrangHienTai?: string;
   @IsOptional() @IsString() @MaxLength(100) phuongTien?: string;
+}
+
+export class CreateGiayDto extends SuaGiayDto {
+  @IsInt() idHv!: number;
+  @IsOptional() @IsInt() idLk?: number;
+  @IsOptional() @IsInt() idBa?: number;
 }
 
 export class KetQuaChuyenDto {

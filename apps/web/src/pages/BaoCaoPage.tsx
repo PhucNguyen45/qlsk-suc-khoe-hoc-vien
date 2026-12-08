@@ -6,15 +6,9 @@ import { QueryTable } from '../components/QueryTable';
 import { StatusTag } from '../components/StatusTag';
 import { LOAI_KHAM } from '../labels';
 import { formatDateTime } from '../format';
-import type { BaoCaoLoaiSucKhoe, BaoCaoNhomBenh, CaDieuTri } from '../types/schema';
-import { BieuDoLoaiSucKhoe, BieuDoNhomBenh } from './tong-quan/BieuDoSucKhoe';
-
-const loaiColumns: ColumnsType<BaoCaoLoaiSucKhoe> = [
-  { title: 'Đợt', dataIndex: 'TenDot' },
-  { title: 'Tiểu đoàn', dataIndex: 'TenTieuDoan' },
-  { title: 'Loại sức khỏe', dataIndex: 'LoaiSucKhoe', render: (v) => `Loại ${v}` },
-  { title: 'Số học viên', dataIndex: 'SoHocVien' },
-];
+import type { BaoCaoNhomBenh, CaDieuTri } from '../types/schema';
+import { BaoCaoDinhKy } from './BaoCaoDinhKy';
+import { BieuDoNhomBenh } from './tong-quan/BieuDoSucKhoe';
 
 const nhomColumns: ColumnsType<BaoCaoNhomBenh> = [
   { title: 'Năm', dataIndex: 'Nam' },
@@ -31,7 +25,7 @@ const nhomColumns: ColumnsType<BaoCaoNhomBenh> = [
 const caColumns: ColumnsType<CaDieuTri> = [
   { title: 'Tiểu đoàn', dataIndex: 'TenTieuDoan' },
   { title: 'Nhóm bệnh', dataIndex: 'NhomBenhChinh' },
-  { title: 'Học viên', dataIndex: 'HoTen' },
+  { title: 'Học viên', dataIndex: 'HoTen', key: 'hocVien' },
   { title: 'Vào viện', dataIndex: 'NgayVaoVien', render: formatDateTime },
   { title: 'Số ngày', dataIndex: 'SoNgay' },
 ];
@@ -42,19 +36,7 @@ export function BaoCaoPage() {
     {
       key: 'dinh-ky',
       label: 'Khám định kỳ',
-      children: (
-        <Space orientation="vertical" size="large" style={{ width: '100%' }}>
-          <BieuDoLoaiSucKhoe />
-          <QueryTable<BaoCaoLoaiSucKhoe>
-            title="Số liệu theo đợt và tiểu đoàn"
-            queryKey="bc-loai"
-            path="/bao-cao/loai-suc-khoe"
-            columns={loaiColumns}
-            rowKey={(r) => `${r.ID_DK}-${r.ID_TD}-${r.LoaiSucKhoe}`}
-            emptyText="Chưa có phiếu khám nào được duyệt"
-          />
-        </Space>
-      ),
+      children: <BaoCaoDinhKy />,
     },
     {
       key: 'kham-benh',
@@ -73,25 +55,23 @@ export function BaoCaoPage() {
         </Space>
       ),
     },
-    // Danh sách người bệnh chỉ dành cho chủ nhiệm quân y (chức năng 4.2)
-    ...(user?.vaiTro === 'CHU_NHIEM'
-      ? [
-          {
-            key: 'dieu-tri',
-            label: 'Đang điều trị',
-            children: (
-              <QueryTable<CaDieuTri>
-                title="Ca đang điều trị"
-                queryKey="ca-dieu-tri"
-                path="/bao-cao/ca-dieu-tri"
-                columns={caColumns}
-                rowKey="ID_BA"
-                emptyText="Không có ca đang điều trị"
-              />
-            ),
-          },
-        ]
-      : []),
+    {
+      key: 'dieu-tri',
+      label: 'Đang điều trị',
+      children: (
+        <QueryTable<CaDieuTri>
+          title="Ca đang điều trị"
+          queryKey="ca-dieu-tri"
+          path="/bao-cao/ca-dieu-tri"
+          // Văn thư chỉ cần số liệu theo đơn vị, nhóm bệnh nên không có họ tên
+          columns={
+            user?.vaiTro === 'CHU_NHIEM' ? caColumns : caColumns.filter((c) => c.key !== 'hocVien')
+          }
+          rowKey="ID_BA"
+          emptyText="Không có ca đang điều trị"
+        />
+      ),
+    },
   ];
   return (
     <>

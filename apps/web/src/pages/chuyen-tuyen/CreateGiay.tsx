@@ -51,6 +51,34 @@ function ChonHoSo() {
   );
 }
 
+/** Các ô nội dung dùng chung cho lập và sửa giấy. */
+export function NoiDungGiay() {
+  return (
+    <>
+      <Form.Item
+        name="noiChuyenDen"
+        label="Nơi chuyển đến"
+        rules={[{ required: true, whitespace: true }]}
+      >
+        <Input maxLength={100} placeholder="Bệnh viện Quân y 103" />
+      </Form.Item>
+      <Form.Item
+        name="lyDoChuyen"
+        label="Lý do chuyển"
+        rules={[{ required: true, whitespace: true }]}
+      >
+        <Input.TextArea rows={2} maxLength={500} />
+      </Form.Item>
+      <Form.Item name="tinhTrangHienTai" label="Tình trạng hiện tại">
+        <Input.TextArea rows={2} maxLength={500} />
+      </Form.Item>
+      <Form.Item name="phuongTien" label="Phương tiện">
+        <Input maxLength={100} />
+      </Form.Item>
+    </>
+  );
+}
+
 /** Lập giấy chuyển tuyến (M11). Có nguon thì hồ sơ đã xác định sẵn. */
 export function CreateGiay({
   nguon,
@@ -88,26 +116,7 @@ export function CreateGiay({
         <HocVienSelect />
       </Form.Item>
       {!nguon && <ChonHoSo />}
-      <Form.Item
-        name="noiChuyenDen"
-        label="Nơi chuyển đến"
-        rules={[{ required: true, whitespace: true }]}
-      >
-        <Input maxLength={100} placeholder="Bệnh viện Quân y 103" />
-      </Form.Item>
-      <Form.Item
-        name="lyDoChuyen"
-        label="Lý do chuyển"
-        rules={[{ required: true, whitespace: true }]}
-      >
-        <Input.TextArea rows={2} maxLength={500} />
-      </Form.Item>
-      <Form.Item name="tinhTrangHienTai" label="Tình trạng hiện tại">
-        <Input.TextArea rows={2} maxLength={500} />
-      </Form.Item>
-      <Form.Item name="phuongTien" label="Phương tiện">
-        <Input maxLength={100} />
-      </Form.Item>
+      <NoiDungGiay />
     </FormModal>
   );
 }

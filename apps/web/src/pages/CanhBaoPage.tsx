@@ -1,3 +1,4 @@
+import { coSapXep } from '../components/sapXep';
 import { Alert, Card, Flex, Progress, Skeleton, Table, Tag } from 'antd';
 import { useQuery } from '@tanstack/react-query';
 import { Link } from 'react-router-dom';
@@ -40,10 +41,10 @@ export function CanhBaoPage() {
           rowKey={(r) => `${r.ID_DK}-${r.ID_TD}`}
           dataSource={tienDo}
           locale={{ emptyText: 'Không có đợt khám đang chạy' }}
-          columns={[
+          columns={coSapXep<CanhBao['tienDo'][number]>([
             { title: 'Đợt', dataIndex: 'TenDot' },
             { title: 'Tiểu đoàn', dataIndex: 'TenTieuDoan' },
-            { title: 'Đã duyệt', render: (_, r) => `${r.DaKham}/${r.DuKien}` },
+            { title: 'Đã duyệt', dataIndex: 'DaKham', render: (_, r) => `${r.DaKham}/${r.DuKien}` },
             { title: 'Kế hoạch', dataIndex: 'KeHoach', render: (v) => `${v}%` },
             {
               title: 'Thực tế',
@@ -59,7 +60,7 @@ export function CanhBaoPage() {
               ),
             },
             { title: '', render: (_, r) => r.Cham && <Tag color="red">Chậm</Tag> },
-          ]}
+          ])}
         />
       </Card>
       <Card title={`Yêu cầu khám quá hạn tiếp nhận (${quaHan.length})`}>
@@ -68,7 +69,7 @@ export function CanhBaoPage() {
           rowKey="ID_YC"
           dataSource={quaHan}
           locale={{ emptyText: 'Không có yêu cầu quá hạn' }}
-          columns={[
+          columns={coSapXep<CanhBao['quaHan'][number]>([
             { title: 'Học viên', dataIndex: 'HoTen' },
             { title: 'Tiểu đoàn', dataIndex: 'TenTieuDoan' },
             {
@@ -78,7 +79,7 @@ export function CanhBaoPage() {
             },
             { title: 'Gửi lúc', dataIndex: 'NgayTao', render: formatDateTime },
             { title: 'Đã chờ', dataIndex: 'SoGio', render: (v) => `${v} giờ` },
-          ]}
+          ])}
         />
       </Card>
       <Card title={`Chỉ số cần theo dõi (${chiSo.length})`}>
@@ -87,9 +88,10 @@ export function CanhBaoPage() {
           rowKey="ID_HV"
           dataSource={chiSo}
           locale={{ emptyText: 'Không có chỉ số bất thường' }}
-          columns={[
+          columns={coSapXep<CanhBao['chiSo'][number]>([
             {
               title: 'Học viên',
+              dataIndex: 'HoTen',
               render: (_, r) => <Link to={`/phieu-kham/${r.ID_PK}`}>{r.HoTen}</Link>,
             },
             { title: 'Tiểu đoàn', dataIndex: 'TenTieuDoan' },
@@ -104,7 +106,7 @@ export function CanhBaoPage() {
                 ),
             },
             { title: 'Huyết áp', dataIndex: 'HuyetAp' },
-          ]}
+          ])}
         />
       </Card>
     </Flex>

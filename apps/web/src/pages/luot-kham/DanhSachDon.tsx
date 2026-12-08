@@ -1,3 +1,4 @@
+import { coSapXep } from '../../components/sapXep';
 import { Card, Empty, Flex, Skeleton, Table, Typography } from 'antd';
 import { formatDateTime } from '../../format';
 import { useList } from '../../hooks/useList';
@@ -25,17 +26,19 @@ export function DanhSachDon({ nguon }: { nguon: { idLk: number } | { idBa: numbe
             pagination={false}
             scroll={{ x: 480 }}
             dataSource={d.thuoc}
-            columns={[
+            columns={coSapXep<DonThuoc['thuoc'][number]>([
               {
                 title: 'Thuốc',
+                dataIndex: 'TenThuoc',
                 render: (_, t) => [t.TenThuoc, t.HamLuong].filter(Boolean).join(' '),
               },
               {
                 title: 'Cách dùng',
+                dataIndex: 'DuongDung',
                 render: (_, t) => [t.DuongDung, t.LieuDung].filter(Boolean).join(', '),
               },
               { title: 'Số ngày', dataIndex: 'SoNgayDung' },
-            ]}
+            ])}
           />
           {d.GhiChu && <Typography.Text type="secondary">Lời dặn: {d.GhiChu}</Typography.Text>}
         </Card>

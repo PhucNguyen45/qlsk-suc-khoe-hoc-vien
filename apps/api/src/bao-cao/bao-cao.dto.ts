@@ -9,3 +9,7 @@ export class NhomBenhQuery {
   @IsOptional() @Type(() => Number) @IsInt() @Min(2000) @Max(2100) nam?: number;
   @IsOptional() @Type(() => Number) @IsInt() @Min(1) @Max(12) thang?: number;
 }
+
+export class TongHopQuery {
+  @Type(() => Number) @IsInt() @Min(1) idDk!: number;
+}

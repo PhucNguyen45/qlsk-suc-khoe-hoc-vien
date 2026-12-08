@@ -2,6 +2,7 @@ import { Button, Flex, Form, Input, Popconfirm } from 'antd';
 import { useApiAction } from '../../api/mutate';
 import { FormModal } from '../../components/FormModal';
 import type { GiayChuyen, Role } from '../../types/schema';
+import { NoiDungGiay } from './CreateGiay';
 
 const LAM_MOI = ['chuyen-tuyen', 'benh-an', 'ca-dieu-tri'];
 
@@ -59,6 +60,40 @@ function GhiKetQua({ id }: { id: number }) {
   );
 }
 
+interface SuaVals {
+  noiChuyenDen: string;
+  lyDoChuyen: string;
+  tinhTrangHienTai?: string;
+  phuongTien?: string;
+}
+
+/** Sửa nội dung giấy khi còn chờ duyệt. */
+function SuaGiay({ giay }: { giay: GiayChuyen }) {
+  const mut = useApiAction<SuaVals>({
+    method: 'PUT',
+    path: () => `/chuyen-tuyen/${giay.ID_GCT}`,
+    invalidate: LAM_MOI,
+    successText: 'Đã lưu giấy chuyển tuyến',
+  });
+  return (
+    <FormModal<SuaVals>
+      title={`Sửa giấy ${giay.SoGiay}`}
+      buttonLabel="Sửa"
+      buttonType="link"
+      width={640}
+      initialValues={{
+        noiChuyenDen: giay.NoiChuyenDen,
+        lyDoChuyen: giay.LyDoChuyen,
+        tinhTrangHienTai: giay.TinhTrangHienTai ?? undefined,
+        phuongTien: giay.PhuongTien ?? undefined,
+      }}
+      onSubmit={(v) => mut.mutateAsync(v)}
+    >
+      <NoiDungGiay />
+    </FormModal>
+  );
+}
+
 /** Chỉ hiện nút hợp lệ với trạng thái giấy và vai trò. */
 export function ThaoTacGiay({ vaiTro, giay }: { vaiTro: Role; giay: GiayChuyen }) {
   const id = giay.ID_GCT;
@@ -69,7 +104,8 @@ export function ThaoTacGiay({ vaiTro, giay }: { vaiTro: Role; giay: GiayChuyen }
       {tt === 'CHO_DUYET' && vaiTro === 'CHU_NHIEM' && (
         <Nut id={id} viec="duyet" nhan="Duyệt" hoi="Duyệt chuyển tuyến?" xong="Đã duyệt" />
       )}
-      {tt === 'CHO_DUYET' && (vaiTro === 'CHU_NHIEM' || vaiTro === 'BAC_SI') && (
+      {tt === 'CHO_DUYET' && vaiTro === 'VAN_THU' && <SuaGiay giay={giay} />}
+      {tt === 'CHO_DUYET' && (
         <Nut id={id} viec="huy" nhan="Hủy giấy" hoi="Hủy giấy này?" xong="Đã hủy giấy" />
       )}
       {tt === 'DA_DUYET' && lamThuTuc && (

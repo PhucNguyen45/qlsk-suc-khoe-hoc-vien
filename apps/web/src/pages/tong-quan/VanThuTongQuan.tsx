@@ -1,5 +1,10 @@
 import { Col, Row } from 'antd';
-import { CalendarOutlined, SendOutlined, TeamOutlined } from '@ant-design/icons';
+import {
+  CalendarOutlined,
+  ClockCircleOutlined,
+  SendOutlined,
+  TeamOutlined,
+} from '@ant-design/icons';
 import { useQuery } from '@tanstack/react-query';
 import { useNavigate } from 'react-router-dom';
 import { api } from '../../api/client';
@@ -17,12 +22,15 @@ export function VanThuTongQuan() {
     queryFn: () => api<{ tong: number }>('/hoc-vien/dem'),
   });
   const chuaGui = dotKham.data?.filter((d) => d.TrangThai === 'NHAP').length;
+  const choXacNhan = dotKham.data
+    ?.filter((d) => d.TrangThai !== 'DA_DONG')
+    .reduce((s, d) => s + d.SoLich - d.SoXacNhan, 0);
   // Giấy đã duyệt chờ chuyển đi, và giấy đã chuyển chờ kết quả
   const thuTuc = giay.data?.filter((g) => ['DA_DUYET', 'DA_CHUYEN'].includes(g.TrangThai)).length;
 
   return (
     <Row gutter={[16, 16]}>
-      <Col xs={24} md={8}>
+      <Col xs={24} md={12} xl={6}>
         <StatCard
           label="Đợt chưa gửi lịch"
           value={chuaGui}
@@ -31,7 +39,16 @@ export function VanThuTongQuan() {
           onClick={() => navigate('/dot-kham')}
         />
       </Col>
-      <Col xs={24} md={8}>
+      <Col xs={24} md={12} xl={6}>
+        <StatCard
+          label="Lịch chờ tiểu đoàn xác nhận"
+          value={choXacNhan}
+          attention={!!choXacNhan}
+          icon={<ClockCircleOutlined />}
+          onClick={() => navigate('/dot-kham')}
+        />
+      </Col>
+      <Col xs={24} md={12} xl={6}>
         <StatCard
           label="Giấy chuyển tuyến cần làm thủ tục"
           value={thuTuc}
@@ -40,7 +57,7 @@ export function VanThuTongQuan() {
           onClick={() => navigate('/chuyen-tuyen')}
         />
       </Col>
-      <Col xs={24} md={8}>
+      <Col xs={24} md={12} xl={6}>
         <StatCard
           label="Hồ sơ học viên"
           value={hocVien.data?.tong}

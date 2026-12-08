@@ -9,7 +9,7 @@ import sql from 'mssql';
 import { DB_POOL } from '../db/db.module';
 import { withSession, type SessionUser } from '../db/session';
 import { assertCungHocVien } from '../common/ownership';
-import { offsetOf } from '../common/paging';
+import { offsetOf, sapXep, tiengViet } from '../common/paging';
 import type {
   BenhAnQuery,
   CreateBenhAnDto,
@@ -28,6 +28,16 @@ const TU = `
   JOIN dbo.DON_VI AS td ON td.ID_DV = h.ID_TD
   LEFT JOIN dbo.NGUOI_DUNG AS bs ON bs.ID_ND = b.ID_BS_Mo`;
 
+const SAP = {
+  ID_BA: 'b.ID_BA',
+  HoTen: tiengViet('h.HoTen'),
+  TenTieuDoan: tiengViet('td.TenDV'),
+  NgayVaoVien: 'b.NgayVaoVien',
+  NhomBenhChinh: tiengViet('b.NhomBenhChinh'),
+  ChanDoanVaoVien: tiengViet('b.ChanDoanVaoVien'),
+  TrangThai: 'b.TrangThai',
+};
+
 @Injectable()
 export class BenhAnService {
   constructor(@Inject(DB_POOL) private readonly pool: sql.ConnectionPool) {}
@@ -40,7 +50,7 @@ export class BenhAnService {
         .input('size', sql.Int, query.size).query(`
           SELECT ${COT} ${TU}
           WHERE (@tt IS NULL OR b.TrangThai = @tt)
-          ORDER BY b.NgayVaoVien DESC, b.ID_BA DESC
+          ORDER BY ${sapXep(query, SAP, ['b.NgayVaoVien DESC', 'b.ID_BA DESC'])}
           OFFSET @off ROWS FETCH NEXT @size ROWS ONLY`);
       return r.recordset;
     });

@@ -1,3 +1,4 @@
+import { coSapXep } from '../../components/sapXep';
 import {
   Alert,
   Col,
@@ -210,14 +211,14 @@ export function ChiTietBenhAn({ idBa }: { idBa: number }) {
         scroll={{ x: 560 }}
         dataSource={ba.dienBien}
         locale={{ emptyText: 'Chưa ghi diễn biến' }}
-        columns={[
+        columns={coSapXep<BenhAnChiTiet['dienBien'][number]>([
           { title: 'Thời điểm', dataIndex: 'ThoiDiem', render: formatDateTime },
           { title: 'Mạch', dataIndex: 'Mach' },
           { title: 'Nhiệt độ', dataIndex: 'NhietDo' },
           { title: 'Huyết áp', dataIndex: 'HuyetAp' },
           { title: 'Y lệnh', dataIndex: 'YLenh' },
           { title: 'Nhận xét', dataIndex: 'NhanXet' },
-        ]}
+        ])}
       />
       <Typography.Title level={5} style={{ margin: 0 }}>
         Đơn thuốc nội trú
