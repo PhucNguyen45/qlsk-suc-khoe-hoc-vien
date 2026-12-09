@@ -16,6 +16,7 @@ Hệ thống thông tin quản lý hồ sơ sức khỏe học viên tại Bện
 
 - [Giới thiệu](#giới-thiệu)
 - [Trạng thái dự án](#trạng-thái-dự-án)
+- [Ảnh demo](#ảnh-demo)
 - [Phân tích nghiệp vụ](#phân-tích-nghiệp-vụ)
 - [Phạm vi](#phạm-vi)
 - [Kiến trúc](#kiến-trúc)
@@ -55,13 +56,45 @@ Dự án nghiên cứu, phân tích và thiết kế một hệ thống thông t
 | Thiết kế hệ thống | ✅ | [`docs/superpowers/specs/2026-12-07-qlsk-demo-design.md`](docs/superpowers/specs/2026-12-07-qlsk-demo-design.md) |
 | Kế hoạch triển khai | ✅ | 16 task, có tiêu chí kiểm thử từng task |
 | CSDL SQL Server | ✅ | 21 bảng, 6 view, 5 thủ tục, 2 trigger, RLS, 5 role; schema trong `db/qlsk_schema_sqlserver.sql` không chỉnh sửa |
-| Migration và seed | ✅ | `0001_seed_demo.sql`, `0002_login_app.sql`, `0003_seed_hoat_dong.sql`, `0004_quyen_ghi_nhat_ky.sql` (quyền ghi `NHAT_KY`) |
+| Migration và seed | ✅ | `0001`–`0005` trong `db/migrations/` (seed demo, login `qlsk_app`, dữ liệu thao tác, quyền ghi nhật ký, quyền xóa đợt nháp) |
 | Docker Compose | ✅ | Service `mssql` và `mssql-init` (chạy migration); không cần shell trên máy Windows |
 | API NestJS (`apps/api`) | ✅ | Auth, phạm vi tiểu đoàn, khám, bệnh án, chuyển tuyến, cảnh báo, nhật ký; có test e2e |
 | Web React (`apps/web`) | ✅ | Tổng quan theo vai trò, khám, bệnh án, chuyển tuyến, in phiếu và giấy chuyển, cảnh báo, báo cáo, duyệt |
 | Kiểm thử tự động | 🟡 | Jest e2e (API): 101/101 đạt. Vitest (web): 61/61 đạt. Chưa có kịch bản trình duyệt trong repo |
 
 Bảng đối chiếu 16 mô đun với báo cáo nằm ở Bảng 5.2; README này không tuyên bố mô đun nào hoàn thành khi chưa chạy được.
+
+## Ảnh demo
+
+Ảnh chụp trực tiếp từ bản demo đang chạy, đăng nhập bằng các tài khoản ở mục [Tài khoản demo](#tài-khoản-demo).
+
+| Đăng nhập | Đợt khám (M01) | Kết quả khám (M02) |
+|---|---|---|
+| ![Đăng nhập](docs/bao-cao/anh-demo/Hinh-5.01-dang-nhap.png) | ![Đợt khám](docs/bao-cao/anh-demo/Hinh-5.02-M01-dot-kham.png) | ![Kết quả khám](docs/bao-cao/anh-demo/Hinh-5.03-M02-ket-qua-kham.png) |
+
+| Duyệt kết luận (M03) | In phiếu khám (M04) | Yêu cầu khám (M05) |
+|---|---|---|
+| ![Duyệt kết luận](docs/bao-cao/anh-demo/Hinh-5.04-M03-duyet.png) | ![In phiếu khám](docs/bao-cao/anh-demo/Hinh-5.05-M04-in-phieu.png) | ![Yêu cầu khám](docs/bao-cao/anh-demo/Hinh-5.06-M05-yeu-cau.png) |
+
+| Lượt khám (M06) | Bệnh án (M07) | Diễn biến điều trị (M08) |
+|---|---|---|
+| ![Lượt khám](docs/bao-cao/anh-demo/Hinh-5.07-M06-luot-kham.png) | ![Bệnh án](docs/bao-cao/anh-demo/Hinh-5.08-M07-benh-an.png) | ![Diễn biến điều trị](docs/bao-cao/anh-demo/Hinh-5.09-M08-dien-bien.png) |
+
+| Đơn thuốc (M09) | Kết thúc điều trị (M10) | Chuyển tuyến (M11) |
+|---|---|---|
+| ![Đơn thuốc](docs/bao-cao/anh-demo/Hinh-5.10-M09-ke-don.png) | ![Kết thúc điều trị](docs/bao-cao/anh-demo/Hinh-5.11-M10-ket-thuc.png) | ![Chuyển tuyến](docs/bao-cao/anh-demo/Hinh-5.12-M11-chuyen-tuyen.png) |
+
+| Kết quả chuyển tuyến (M12) | Báo cáo định kỳ (M13) | Ca đang điều trị (M14) |
+|---|---|---|
+| ![Kết quả chuyển tuyến](docs/bao-cao/anh-demo/Hinh-5.13-M12-ket-qua-chuyen-tuyen.png) | ![Báo cáo định kỳ](docs/bao-cao/anh-demo/Hinh-5.14-M13-thong-ke.png) | ![Ca đang điều trị](docs/bao-cao/anh-demo/Hinh-5.15-M14-ca-dieu-tri.png) |
+
+| Tài khoản (M15) | Nhật ký (M16) | Cảnh báo |
+|---|---|---|
+| ![Tài khoản](docs/bao-cao/anh-demo/Hinh-5.16-M15-tai-khoan.png) | ![Nhật ký](docs/bao-cao/anh-demo/Hinh-5.17-M16-nhat-ky.png) | ![Cảnh báo](docs/bao-cao/anh-demo/canh-bao.png) |
+
+Ảnh bổ sung: [danh sách bệnh án](docs/bao-cao/anh-demo/ds-benh-an.png), [mẫu giấy chuyển tuyến](docs/bao-cao/anh-demo/mau-giay-chuyen-tuyen.png).
+
+> Toàn bộ ảnh nằm trong [`docs/bao-cao/anh-demo/`](docs/bao-cao/anh-demo/), đặt tên theo số hình tương ứng trong báo cáo.
 
 ## Phân tích nghiệp vụ
 
@@ -80,7 +113,7 @@ Hai quy trình chính:
 1. **Khám sức khỏe định kỳ:** văn thư lập đợt và gửi lịch → quân y tiểu đoàn xác nhận → bác sĩ nhập chỉ tiêu, điểm chuyên khoa, phân loại sức khỏe → chủ nhiệm duyệt → phiếu bị khóa, số liệu vào báo cáo.
 2. **Khám và điều trị:** quân y tiểu đoàn lập yêu cầu kèm triệu chứng, sinh hiệu, mức độ → bác sĩ tiếp nhận, ghi lượt khám, kê đơn → trả kết quả tóm tắt → tiểu đoàn theo dõi. Mỗi lần đổi trạng thái đều ghi vào lịch sử yêu cầu và nhật ký.
 
-![Sơ đồ phân rã chức năng](docs/bao-cao/so_do_phan_ra_chuc_nang.jpg)
+![Sơ đồ phân rã chức năng](docs/bao-cao/so_do_phan_ra_chuc_nang.png)
 
 *Sơ đồ phân rã chức năng (BFD): 5 chức năng cấp 1, 16 chức năng cấp 2 — trích báo cáo, Chương 2.*
 
@@ -178,7 +211,8 @@ health-management/
 │     ├─ 0001_seed_demo.sql        dữ liệu giả lập
 │     ├─ 0002_login_app.sql        login qlsk_app và quyền tối thiểu
 │     ├─ 0003_seed_hoat_dong.sql   đợt khám, yêu cầu, phiếu, bệnh án, chuyển tuyến, nhật ký giả lập
-│     └─ 0004_quyen_ghi_nhat_ky.sql  quyền ghi nhật ký
+│     ├─ 0004_quyen_ghi_nhat_ky.sql  quyền ghi nhật ký
+│     └─ 0005_quyen_xoa_dot_nhap.sql  quyền văn thư xóa đợt nháp
 ├─ docs/
 │  ├─ superpowers/specs/           thiết kế web app demo
 │  ├─ superpowers/plans/           kế hoạch triển khai 16 task
@@ -378,7 +412,7 @@ Kế hoạch chi tiết nằm ở [`docs/superpowers/plans/2026-12-07-qlsk-demo.
 | Nhóm | Task | Nội dung | Trạng thái |
 |---|---|---|---|
 | Hạ tầng | 1 | Docker Compose, `mssql-init` chạy migration | ✅ |
-| Hạ tầng | 2 | Seed và login `qlsk_app` (migration 0001–0003) | ✅ |
+| Hạ tầng | 2 | Seed và login `qlsk_app` (migration 0001–0003; bổ sung 0004–0005) | ✅ |
 | API | 3 | Khung NestJS, pool `mssql`, `withSession` | ✅ (chưa có test rò session riêng) |
 | API | 4 | Đăng nhập, khóa sau 5 lần sai, JWT, guard | ✅ |
 | API | 5 | Ánh xạ lỗi CSDL → HTTP, validator | ✅ |
@@ -424,9 +458,9 @@ Thứ tự ưu tiên theo báo cáo: M01 + M05 trước, sau đó M02/M03/M06/M0
 - [Dữ liệu seed](db/migrations/0001_seed_demo.sql) — tài khoản, đơn vị, học viên, danh mục, đợt khám mẫu.
 - [Dữ liệu để thao tác](db/migrations/0003_seed_hoat_dong.sql) — yêu cầu, lịch, phiếu, lượt khám, đơn thuốc giả lập.
 - [Migration và runner](db/migrate.sh) — áp dụng schema, seed và login theo thứ tự.
-- [Báo cáo đang chỉnh sửa (docx)](docs/bao-cao/Bao_cao_da_sua.docx) · [bản chi tiết (pdf)](docs/bao-cao/2_BanChitiet.pdf)
+- [Báo cáo đang chỉnh sửa (docx)](docs/bao-cao/BC_hiu_sua.docx) · [bản chi tiết (pdf)](docs/bao-cao/2_BanChitiet.pdf)
 - [Ảnh demo giao diện](docs/bao-cao/anh-demo/)
-- [Sơ đồ phân rã chức năng](docs/bao-cao/so_do_phan_ra_chuc_nang.jpg)
+- [Sơ đồ phân rã chức năng](docs/bao-cao/so_do_phan_ra_chuc_nang.png)
 
 ## Đóng góp
 
