@@ -5,11 +5,11 @@ import { App as AntApp } from 'antd';
 import type { ReactNode } from 'react';
 import { MemoryRouter } from 'react-router-dom';
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { AuthCtx } from './auth/useAuth';
-import { HocVienPage } from './pages/hoc-vien/HocVienPage';
-import { LichPage } from './pages/LichPage';
-import { QuanYTongQuan } from './pages/tong-quan/QuanYTongQuan';
-import { YeuCauPage } from './pages/yeu-cau/YeuCauPage';
+import { AuthCtx } from '../../auth/useAuth';
+import { HocVienPage } from '../../pages/hoc-vien/HocVienPage';
+import { LichPage } from '../../pages/LichPage';
+import { QuanYTongQuan } from '../../pages/tong-quan/QuanYTongQuan';
+import { YeuCauPage } from '../../pages/yeu-cau/YeuCauPage';
 
 const json = (body: unknown) => new Response(JSON.stringify(body), { status: 200 });
 

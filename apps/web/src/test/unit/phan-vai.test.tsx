@@ -1,20 +1,20 @@
 // Tổng quan chỉ để xem; mỗi việc nằm đúng một trang của đúng vai trò.
 import { fireEvent, render, screen } from '@testing-library/react';
-import { InPhieu } from './pages/phieu-kham/InPhieu';
-import type { PhieuKhamChiTiet } from './types/schema';
+import { InPhieu } from '../../pages/phieu-kham/InPhieu';
+import type { PhieuKhamChiTiet } from '../../types/schema';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { App as AntApp } from 'antd';
 import type { ReactNode } from 'react';
 import { MemoryRouter } from 'react-router-dom';
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { AuthCtx } from './auth/useAuth';
-import { BaoCaoPage } from './pages/BaoCaoPage';
-import { DotKhamPage } from './pages/dot-kham/DotKhamPage';
-import { HocVienPage } from './pages/hoc-vien/HocVienPage';
-import { PhieuKhamPage } from './pages/phieu-kham/PhieuKhamPage';
-import { TongQuanPage } from './pages/tong-quan/TongQuanPage';
-import { ROUTES } from './routes';
-import type { Role } from './types/schema';
+import { AuthCtx } from '../../auth/useAuth';
+import { BaoCaoPage } from '../../pages/BaoCaoPage';
+import { DotKhamPage } from '../../pages/dot-kham/DotKhamPage';
+import { HocVienPage } from '../../pages/hoc-vien/HocVienPage';
+import { PhieuKhamPage } from '../../pages/phieu-kham/PhieuKhamPage';
+import { TongQuanPage } from '../../pages/tong-quan/TongQuanPage';
+import { ROUTES } from '../../routes';
+import type { Role } from '../../types/schema';
 
 const json = (body: unknown) => new Response(JSON.stringify(body), { status: 200 });
 

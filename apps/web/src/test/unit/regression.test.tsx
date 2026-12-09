@@ -4,12 +4,12 @@ import { fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { ConfigProvider, Form, Input } from 'antd';
 import { describe, expect, it, vi } from 'vitest';
-import { App } from './App';
-import { AuthProvider } from './auth/AuthProvider';
-import { AuthCtx, useAuth } from './auth/useAuth';
-import { FormModal } from './components/FormModal';
-import { QueryTable } from './components/QueryTable';
-import { formatDate } from './format';
+import { App } from '../../App';
+import { AuthProvider } from '../../auth/AuthProvider';
+import { AuthCtx, useAuth } from '../../auth/useAuth';
+import { FormModal } from '../../components/FormModal';
+import { QueryTable } from '../../components/QueryTable';
+import { formatDate } from '../../format';
 
 const json = (body: unknown) => new Response(JSON.stringify(body), { status: 200 });
 const newClient = () => new QueryClient({ defaultOptions: { queries: { retry: false } } });

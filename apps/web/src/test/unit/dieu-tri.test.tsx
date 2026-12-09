@@ -3,8 +3,8 @@ import { render, screen } from '@testing-library/react';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { App as AntApp } from 'antd';
 import { describe, expect, it } from 'vitest';
-import { ThaoTacGiay } from './pages/chuyen-tuyen/ThaoTacGiay';
-import type { GiayChuyen, Role, TrangThaiGiay } from './types/schema';
+import { ThaoTacGiay } from '../../pages/chuyen-tuyen/ThaoTacGiay';
+import type { GiayChuyen, Role, TrangThaiGiay } from '../../types/schema';
 
 function nut(vaiTro: Role, TrangThai: TrangThaiGiay): string[] {
   const { unmount } = render(

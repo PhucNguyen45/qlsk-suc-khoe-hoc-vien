@@ -3,7 +3,7 @@ import { fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { App as AntApp } from 'antd';
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { QueryTable } from './components/QueryTable';
+import { QueryTable } from '../../components/QueryTable';
 
 const json = (body: unknown) => new Response(JSON.stringify(body), { status: 200 });
 

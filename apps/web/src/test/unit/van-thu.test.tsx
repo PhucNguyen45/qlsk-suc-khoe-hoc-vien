@@ -3,8 +3,8 @@ import { render, screen, waitFor } from '@testing-library/react';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { App as AntApp } from 'antd';
 import { describe, expect, it, vi } from 'vitest';
-import { QueryTable } from './components/QueryTable';
-import { coTheGuiLich } from './pages/dot-kham/coTheGuiLich';
+import { QueryTable } from '../../components/QueryTable';
+import { coTheGuiLich } from '../../pages/dot-kham/coTheGuiLich';
 
 const json = (body: unknown) => new Response(JSON.stringify(body), { status: 200 });
 

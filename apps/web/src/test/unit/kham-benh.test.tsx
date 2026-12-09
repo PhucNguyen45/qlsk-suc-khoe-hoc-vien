@@ -4,8 +4,8 @@ import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { App as AntApp } from 'antd';
 import { MemoryRouter } from 'react-router-dom';
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { AuthCtx } from './auth/useAuth';
-import { KhamBenhPage } from './pages/kham-benh/KhamBenhPage';
+import { AuthCtx } from '../../auth/useAuth';
+import { KhamBenhPage } from '../../pages/kham-benh/KhamBenhPage';
 
 const json = (body: unknown) => new Response(JSON.stringify(body), { status: 200 });
 
