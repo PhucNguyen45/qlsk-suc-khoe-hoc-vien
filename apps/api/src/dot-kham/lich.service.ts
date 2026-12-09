@@ -12,7 +12,7 @@ export class LichService {
     return withSession(this.pool, user, async (tx) => {
       const r = await new sql.Request(tx)
         .input('td', sql.Int, user.idTd)
-        .query(`SELECT * FROM dbo.v_TD_LichDotKham WHERE ID_TD = @td ORDER BY NgayGioKham`);
+        .query(`SELECT * FROM dbo.v_TD_LichDotKham WHERE ID_TD = @td ORDER BY NgayGioKham DESC`);
       return r.recordset;
     });
   }

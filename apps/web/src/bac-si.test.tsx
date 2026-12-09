@@ -1,7 +1,7 @@
 // Bác sĩ: mỗi việc một chỗ, khám theo đúng quy trình của báo cáo.
 import { fireEvent, render, screen } from '@testing-library/react';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
-import { App as AntApp } from 'antd';
+import { App as AntApp, Form } from 'antd';
 import type { ReactNode } from 'react';
 import { MemoryRouter, Route, Routes } from 'react-router-dom';
 import { afterEach, describe, expect, it, vi } from 'vitest';
@@ -15,7 +15,9 @@ import { DanhSachDon } from './pages/luot-kham/DanhSachDon';
 import { KhamBenhPage } from './pages/kham-benh/KhamBenhPage';
 import { ThongTinLuotKham } from './pages/luot-kham/ThongTinLuotKham';
 import { PhieuChiTietPage } from './pages/phieu-kham/PhieuChiTietPage';
-import type { LuotKham } from './types/schema';
+import { NhapKetQua } from './pages/phieu-kham/NhapKetQua';
+import { TruongYeuCau } from './pages/yeu-cau/TruongYeuCau';
+import type { LuotKham, PhieuKhamChiTiet } from './types/schema';
 
 const json = (body: unknown) => new Response(JSON.stringify(body), { status: 200 });
 
@@ -283,5 +285,36 @@ describe('Phiếu khám đã duyệt', () => {
     );
     await screen.findByText(/Nguyễn Văn An · Phiếu 4/);
     expect(nut(/Sửa phiếu/)).toBeNull();
+  });
+});
+
+describe('Ô chọn chưa có giá trị', () => {
+  afterEach(() => vi.unstubAllGlobals());
+
+  it('gửi duyệt phiếu chưa chấm điểm: không loại nào trông như đã chọn, bấm Loại 1 là ăn', async () => {
+    const phieu = {
+      ID_PK: 4,
+      HoTen: 'Nguyễn Văn An',
+      TrangThai: 'DANG_KHAM',
+      NgayKham: '2026-12-08',
+      chiTieu: [{ MaCT: 'MACH', TenCT: 'Mạch' }],
+      chuyenKhoa: [{ MaCK: 'MAT', TenCK: 'Mắt' }],
+    };
+    hien(<NhapKetQua phieu={phieu as unknown as PhieuKhamChiTiet} />, {});
+    fireEvent.click(screen.getByRole('button', { name: /Gửi duyệt/ }));
+    const loai1 = await screen.findByRole('radio', { name: 'Loại 1' }, { timeout: 10000 });
+    expect(loai1).not.toBeChecked();
+    fireEvent.click(loai1);
+    expect(loai1).toBeChecked();
+  }, 40000);
+
+  it('bổ sung yêu cầu: mức độ để trống thì không mức nào trông như đã chọn', () => {
+    hien(
+      <Form>
+        <TruongYeuCau boSung />
+      </Form>,
+      {},
+    );
+    for (const o of screen.getAllByRole('radio')) expect(o).not.toBeChecked();
   });
 });

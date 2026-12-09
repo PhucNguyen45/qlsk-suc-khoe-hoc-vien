@@ -1,4 +1,4 @@
-import { Form, Input, Segmented } from 'antd';
+import { Form, Input, Radio } from 'antd';
 import { FormModal } from '../../components/FormModal';
 import { useApiAction } from '../../api/mutate';
 import type { PhieuKham } from '../../types/schema';
@@ -29,7 +29,7 @@ export function DuyetPhieu(props: { phieu: PhieuKham; buttonType?: 'primary' | '
       onSubmit={(v) => mut.mutateAsync(v)}
     >
       <Form.Item name="loaiSucKhoe" label="Loại sức khỏe" rules={[{ required: true }]}>
-        <Segmented block options={LOAI_SUC_KHOE} />
+        <Radio.Group block optionType="button" buttonStyle="solid" options={LOAI_SUC_KHOE} />
       </Form.Item>
       <Form.Item name="ketLuan" label="Kết luận (để trống thì giữ kết luận của bác sĩ)">
         <Input.TextArea rows={3} maxLength={500} showCount />

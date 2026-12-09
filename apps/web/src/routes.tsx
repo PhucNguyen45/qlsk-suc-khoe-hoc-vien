@@ -13,6 +13,7 @@ import {
   SolutionOutlined,
   TeamOutlined,
   UserOutlined,
+  ApartmentOutlined,
 } from '@ant-design/icons';
 import { DotKhamPage } from './pages/dot-kham/DotKhamPage';
 import { LichPage } from './pages/LichPage';
@@ -25,6 +26,7 @@ import { PhieuKhamPage } from './pages/phieu-kham/PhieuKhamPage';
 import { BaoCaoPage } from './pages/BaoCaoPage';
 import { TaiKhoanPage } from './pages/tai-khoan/TaiKhoanPage';
 import { NhatKyPage } from './pages/NhatKyPage';
+import { DonViPage } from './pages/don-vi/DonViPage';
 import { BenhAnPage } from './pages/benh-an/BenhAnPage';
 import { CanhBaoPage } from './pages/CanhBaoPage';
 import { ChuyenTuyenPage } from './pages/chuyen-tuyen/ChuyenTuyenPage';
@@ -153,6 +155,13 @@ export const ROUTES: AppRoute[] = [
     icon: <UserOutlined />,
     roles: ['QUAN_TRI'],
     element: <TaiKhoanPage />,
+  },
+  {
+    path: '/don-vi',
+    label: 'Đơn vị',
+    icon: <ApartmentOutlined />,
+    roles: ['QUAN_TRI'],
+    element: <DonViPage />,
   },
   {
     path: '/nhat-ky',

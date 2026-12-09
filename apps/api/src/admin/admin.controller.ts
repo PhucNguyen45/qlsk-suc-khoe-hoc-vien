@@ -1,6 +1,6 @@
-import { Body, Controller, Get, Patch, Post, Query } from '@nestjs/common';
+import { Body, Controller, Get, Patch, Post, Put, Query } from '@nestjs/common';
 import { AdminService } from './admin.service';
-import { CreateTaiKhoanDto, UpdateTaiKhoanDto } from './admin.dto';
+import { CreateDonViDto, CreateTaiKhoanDto, SuaDonViDto, UpdateTaiKhoanDto } from './admin.dto';
 import { CurrentUser, IdParam, Roles } from '../common/decorators';
 import { PagingQuery } from '../common/paging';
 import { GhiNhatKy } from '../common/nhat-ky';
@@ -15,6 +15,20 @@ export class AdminController {
   @Get('don-vi')
   donVi(@CurrentUser() user: SessionUser) {
     return this.svc.donVi(user);
+  }
+
+  @Roles('QUAN_TRI')
+  @GhiNhatKy('THEM', 'DON_VI')
+  @Post('don-vi')
+  taoDonVi(@CurrentUser() user: SessionUser, @Body() dto: CreateDonViDto) {
+    return this.svc.taoDonVi(user, dto);
+  }
+
+  @Roles('QUAN_TRI')
+  @GhiNhatKy('SUA', 'DON_VI')
+  @Put('don-vi/:id')
+  suaDonVi(@CurrentUser() user: SessionUser, @IdParam() id: number, @Body() dto: SuaDonViDto) {
+    return this.svc.suaDonVi(user, id, dto);
   }
 
   @Roles('QUAN_TRI')

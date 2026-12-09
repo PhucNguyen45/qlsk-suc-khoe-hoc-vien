@@ -14,7 +14,6 @@ import {
   Modal,
   Radio,
   Row,
-  Segmented,
   Typography,
 } from 'antd';
 import { SaveOutlined, SendOutlined } from '@ant-design/icons';
@@ -260,7 +259,7 @@ export function NhapKetQua({ phieu }: { phieu: PhieuKhamChiTiet }) {
           extra="Gợi ý sẵn theo điểm chuyên khoa kém nhất"
           rules={[{ required: true, message: 'Chọn loại sức khỏe' }]}
         >
-          <Segmented block options={LOAI_SUC_KHOE} />
+          <Radio.Group block optionType="button" buttonStyle="solid" options={LOAI_SUC_KHOE} />
         </Form.Item>
         <Form.Item name="ketLuan" label="Kết luận">
           <Input.TextArea rows={3} maxLength={500} showCount />

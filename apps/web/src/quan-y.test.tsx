@@ -6,6 +6,7 @@ import type { ReactNode } from 'react';
 import { MemoryRouter } from 'react-router-dom';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { AuthCtx } from './auth/useAuth';
+import { HocVienPage } from './pages/hoc-vien/HocVienPage';
 import { LichPage } from './pages/LichPage';
 import { QuanYTongQuan } from './pages/tong-quan/QuanYTongQuan';
 import { YeuCauPage } from './pages/yeu-cau/YeuCauPage';
@@ -91,5 +92,19 @@ describe('Quân y tiểu đoàn', () => {
     });
     await screen.findByText('Ngô Đức Mạnh');
     expect(screen.getByText(/Miễn huấn luyện 1 tháng/)).toBeInTheDocument();
+  });
+});
+
+describe('Bảng học viên của quân y tiểu đoàn', () => {
+  afterEach(() => vi.unstubAllGlobals());
+
+  it('không có cột Tiểu đoàn vì mọi dòng đều thuộc tiểu đoàn của mình', async () => {
+    hien(<HocVienPage />, {
+      '/hoc-vien/dem': { tong: 1 },
+      '/hoc-vien': [{ ID_HV: 1, HoTen: 'Nguyễn Văn An', ID_DV: 7, ID_TD: 1 }],
+    });
+    await screen.findByText('Nguyễn Văn An');
+    expect(screen.getByRole('columnheader', { name: /Đơn vị/ })).toBeInTheDocument();
+    expect(screen.queryByRole('columnheader', { name: /Tiểu đoàn/ })).toBeNull();
   });
 });

@@ -1,4 +1,4 @@
-import { Alert, Form, Input, Segmented } from 'antd';
+import { Alert, Form, Input, Radio } from 'antd';
 import { EditOutlined } from '@ant-design/icons';
 import { FormModal } from '../../components/FormModal';
 import { useApiAction } from '../../api/mutate';
@@ -42,7 +42,7 @@ export function SuaPhieuDaDuyet({ phieu }: { phieu: PhieuKhamChiTiet }) {
         <Input.TextArea rows={2} maxLength={500} />
       </Form.Item>
       <Form.Item name="loaiSucKhoe" label="Loại sức khỏe">
-        <Segmented block options={LOAI_SUC_KHOE} />
+        <Radio.Group block optionType="button" buttonStyle="solid" options={LOAI_SUC_KHOE} />
       </Form.Item>
       <Form.Item name="ketLuan" label="Kết luận">
         <Input.TextArea rows={3} maxLength={500} showCount />

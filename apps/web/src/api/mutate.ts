@@ -7,7 +7,7 @@ import { api, ApiError } from './client';
  * Không khai báo body thì gửi chính biến truyền vào nếu nó là object.
  */
 export function useApiAction<TVars>(opts: {
-  method: 'POST' | 'PATCH' | 'PUT';
+  method: 'POST' | 'PATCH' | 'PUT' | 'DELETE';
   path: (v: TVars) => string;
   body?: (v: TVars) => unknown;
   invalidate: string[];

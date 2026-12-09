@@ -2,6 +2,8 @@
 import type { INestApplication } from '@nestjs/common';
 import { login, must, startApp } from './helpers';
 
+type Dong = Record<string, unknown>;
+
 // Mỗi endpoint: ai gọi, và mọi cột bảng cho phép bấm sắp xếp
 const BANG: [string, string, string[]][] = [
   [
@@ -86,5 +88,27 @@ describe('Sắp xếp bảng phân trang', () => {
       expect((await agent.get('/api/hoc-vien').query({ sap })).status).toBe(200);
     }
     expect((await agent.get('/api/hoc-vien').query({ sap: 'HoTen', chieu: 'x' })).status).toBe(400);
+  });
+});
+
+describe('Thứ tự mặc định: mới nhất đứng trước', () => {
+  let app: INestApplication;
+  beforeAll(async () => {
+    app = await startApp();
+  });
+  afterAll(async () => {
+    await app.close();
+  });
+
+  it.each([
+    ['admin', '/api/tai-khoan', (r: Dong) => Number(r.ID_ND)],
+    ['qytd1', '/api/lich/cua-toi', (r: Dong) => Date.parse(String(r.NgayGioKham))],
+    ['chunhiem', '/api/bao-cao/nhom-benh', (r: Dong) => Number(r.Nam) * 100 + Number(r.Thang)],
+    ['chunhiem', '/api/bao-cao/ca-dieu-tri', (r: Dong) => Date.parse(String(r.NgayVaoVien))],
+  ])('%s %s', async (ai, duong, khoa) => {
+    const ds: Dong[] = await must((await login(app, ai)).get(duong));
+    const gia = ds.map(khoa);
+    expect(new Set(gia).size).toBeGreaterThan(1);
+    expect(gia).toEqual([...gia].sort((a, b) => b - a));
   });
 });

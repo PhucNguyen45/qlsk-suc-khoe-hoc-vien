@@ -13,5 +13,7 @@ export default defineConfig({
     environment: 'jsdom',
     globals: false,
     setupFiles: ['./src/test/setup.ts'],
+    // Trang antd render trong jsdom mất vài giây khi các file test chạy song song
+    testTimeout: 15_000,
   },
 });

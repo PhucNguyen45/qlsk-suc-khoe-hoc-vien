@@ -1,4 +1,4 @@
-import { Col, Form, Input, InputNumber, Row, Segmented } from 'antd';
+import { Col, Form, Input, InputNumber, Row, Radio } from 'antd';
 import { DateInput } from '../../components/DateInput';
 import { MUC_DO, toOptions } from '../../labels';
 
@@ -7,7 +7,7 @@ export function TruongYeuCau({ boSung }: { boSung?: boolean }) {
   return (
     <>
       <Form.Item name="mucDo" label="Mức độ">
-        <Segmented block options={toOptions(MUC_DO)} />
+        <Radio.Group block optionType="button" buttonStyle="solid" options={toOptions(MUC_DO)} />
       </Form.Item>
       <Form.Item name="trieuChung" label="Triệu chứng" rules={[{ required: !boSung, max: 500 }]}>
         <Input.TextArea rows={3} showCount maxLength={500} />

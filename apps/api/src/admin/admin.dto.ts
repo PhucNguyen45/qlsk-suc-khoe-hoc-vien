@@ -18,3 +18,15 @@ export class CreateTaiKhoanDto {
 export class UpdateTaiKhoanDto {
   @IsOptional() @IsIn(['HOAT_DONG', 'KHOA']) trangThai?: 'HOAT_DONG' | 'KHOA';
 }
+
+export const CAP_DON_VI = ['TIEU_DOAN', 'DAI_DOI', 'LOP'] as const;
+export type CapDonVi = (typeof CAP_DON_VI)[number];
+
+export class SuaDonViDto {
+  @Trim() @IsString() @MinLength(1) @MaxLength(100) tenDv!: string;
+}
+
+export class CreateDonViDto extends SuaDonViDto {
+  @IsIn(CAP_DON_VI) capDv!: CapDonVi;
+  @IsOptional() @IsInt() idCha?: number;
+}

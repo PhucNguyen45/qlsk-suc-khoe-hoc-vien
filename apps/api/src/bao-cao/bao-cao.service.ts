@@ -34,7 +34,7 @@ export class BaoCaoService {
         JOIN dbo.HOC_VIEN AS h ON h.ID_HV = b.ID_HV
         JOIN dbo.DON_VI AS td ON td.ID_DV = h.ID_TD
         WHERE b.TrangThai = 'DANG_DIEU_TRI'
-        ORDER BY td.TenDV, b.NhomBenhChinh, b.NgayVaoVien`);
+        ORDER BY b.NgayVaoVien DESC, b.ID_BA DESC`);
       return r.recordset;
     });
   }
@@ -131,7 +131,7 @@ export class BaoCaoService {
         .input('thang', sql.Int, thang ?? null).query(`
           SELECT * FROM dbo.v_BaoCao_NhomBenh
           WHERE (@nam IS NULL OR Nam = @nam) AND (@thang IS NULL OR Thang = @thang)
-          ORDER BY Nam, Thang, NhomBenh`);
+          ORDER BY Nam DESC, Thang DESC, NhomBenh`);
       return r.recordset;
     });
   }

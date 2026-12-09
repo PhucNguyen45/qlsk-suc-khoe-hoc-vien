@@ -20,8 +20,11 @@ export function InGiay({ giay }: { giay: GiayChuyen }) {
         {giay.SoCCCDChe}
       </div>
       <div>{giay.ID_BA ? `Bệnh án số: ${giay.ID_BA}` : `Lượt khám số: ${giay.ID_LK}`}</div>
-      {/* Mục chuyên môn của mẫu do bác sĩ ghi tay */}
-      <div>Chẩn đoán: ..............................................................</div>
+      <div>
+        Chẩn đoán:{' '}
+        {giay.ChanDoan || '..............................................................'}
+      </div>
+      {/* Hai mục còn để chấm là phần bác sĩ ghi tay trên mẫu */}
       <div>Đã điều trị, xử trí tại Bệnh xá: ........................................</div>
       <div>Lý do chuyển tuyến: {giay.LyDoChuyen}</div>
       <div>Tình trạng hiện tại: {giay.TinhTrangHienTai}</div>

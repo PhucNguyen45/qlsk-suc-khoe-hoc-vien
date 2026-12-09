@@ -27,7 +27,8 @@ const TRUY_VAN = `
          g.ID_LK, g.ID_BA, g.NgayViet, g.NoiChuyenDen, g.LyDoChuyen, g.TinhTrangHienTai,
          g.PhuongTien, g.TrangThai, '********' + RIGHT(h.SoCCCD, 4) AS SoCCCDChe,
          bs.HoTen AS TenBacSiDeNghi, cn.HoTen AS TenNguoiDuyet,
-         nl.HoTen AS TenNguoiLap, kq.ChanDoan AS KetQuaChanDoan,
+         nl.HoTen AS TenNguoiLap, COALESCE(ba.ChanDoanVaoVien, lk.ChanDoan) AS ChanDoan,
+         kq.ChanDoan AS KetQuaChanDoan,
          LTRIM(STUFF(kq.TrieuChung, 1, LEN(${NHAN}), N'')) AS KetQuaLoiDan
   FROM dbo.GIAY_CHUYEN_TUYEN AS g
   JOIN dbo.HOC_VIEN AS h ON h.ID_HV = g.ID_HV
@@ -35,6 +36,8 @@ const TRUY_VAN = `
   LEFT JOIN dbo.NGUOI_DUNG AS bs ON bs.ID_ND = g.ID_BS_DeNghi
   LEFT JOIN dbo.NGUOI_DUNG AS cn ON cn.ID_ND = g.ID_CN_Duyet
   LEFT JOIN dbo.NGUOI_DUNG AS nl ON nl.ID_ND = g.ID_NguoiLap
+  LEFT JOIN dbo.LUOT_KHAM AS lk ON lk.ID_LK = g.ID_LK
+  LEFT JOIN dbo.BENH_AN AS ba ON ba.ID_BA = g.ID_BA
   OUTER APPLY (
     SELECT TOP 1 l.ChanDoan, l.TrieuChung FROM dbo.LUOT_KHAM AS l
     WHERE l.ID_HV = g.ID_HV AND CHARINDEX(${NHAN}, l.TrieuChung) = 1

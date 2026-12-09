@@ -1,10 +1,22 @@
-import { BadRequestException, Inject, Injectable, NotFoundException } from '@nestjs/common';
+import {
+  BadRequestException,
+  ConflictException,
+  Inject,
+  Injectable,
+  NotFoundException,
+} from '@nestjs/common';
 import { hash } from '@node-rs/argon2';
 import sql from 'mssql';
 import { DB_POOL } from '../db/db.module';
 import { withSession, type SessionUser } from '../db/session';
 import { offsetOf, sapXep, tiengViet, type PagingQuery } from '../common/paging';
-import type { CreateTaiKhoanDto, UpdateTaiKhoanDto } from './admin.dto';
+import type {
+  CapDonVi,
+  CreateDonViDto,
+  CreateTaiKhoanDto,
+  SuaDonViDto,
+  UpdateTaiKhoanDto,
+} from './admin.dto';
 
 const SAP_NHAT_KY = {
   ThoiDiem: 'n.ThoiDiem',
@@ -28,11 +40,78 @@ export class AdminService {
     });
   }
 
+  taoDonVi(user: SessionUser, { tenDv, capDv, idCha }: CreateDonViDto) {
+    return withSession(this.pool, user, async (tx) => {
+      await this.assertDungCap(tx, capDv, idCha);
+      await this.assertTenChuaDung(tx, tenDv, idCha ?? null);
+      const r = await new sql.Request(tx)
+        .input('ten', sql.NVarChar(100), tenDv)
+        .input('cap', sql.VarChar(10), capDv)
+        .input('cha', sql.Int, idCha ?? null).query<{ ID_DV: number }>(`
+          INSERT INTO dbo.DON_VI (TenDV, CapDV, ID_DV_Cha)
+          OUTPUT inserted.ID_DV
+          VALUES (@ten, @cap, @cha)`);
+      return { idDv: r.recordset[0].ID_DV };
+    });
+  }
+
+  /** Chỉ đổi tên: đổi cấp hay chuyển cha sẽ làm lệch tiểu đoàn đã ghi ở hồ sơ học viên. */
+  suaDonVi(user: SessionUser, id: number, { tenDv }: SuaDonViDto) {
+    return withSession(this.pool, user, async (tx) => {
+      const dv = await new sql.Request(tx)
+        .input('id', sql.Int, id)
+        .query<{ ID_DV_Cha: number | null }>(`SELECT ID_DV_Cha FROM dbo.DON_VI WHERE ID_DV = @id`);
+      if (dv.recordset.length === 0) throw new NotFoundException('Không tìm thấy đơn vị');
+      await this.assertTenChuaDung(tx, tenDv, dv.recordset[0].ID_DV_Cha, id);
+      await new sql.Request(tx)
+        .input('id', sql.Int, id)
+        .input('ten', sql.NVarChar(100), tenDv)
+        .query(`UPDATE dbo.DON_VI SET TenDV = @ten WHERE ID_DV = @id`);
+      return { idDv: id };
+    });
+  }
+
+  /** Schema chỉ buộc tiểu đoàn không có cha; thứ tự tiểu đoàn → đại đội → lớp do đây giữ. */
+  private async assertDungCap(tx: sql.Transaction, cap: CapDonVi, idCha?: number) {
+    if (cap === 'TIEU_DOAN') {
+      if (idCha) throw new BadRequestException('Tiểu đoàn không trực thuộc đơn vị nào');
+      return;
+    }
+    const capCha = cap === 'DAI_DOI' ? 'TIEU_DOAN' : 'DAI_DOI';
+    const r = await new sql.Request(tx)
+      .input('id', sql.Int, idCha ?? null)
+      .input('cap', sql.VarChar(10), capCha)
+      .query(`SELECT 1 AS ok FROM dbo.DON_VI WHERE ID_DV = @id AND CapDV = @cap`);
+    if (r.recordset.length === 0) {
+      throw new BadRequestException(
+        cap === 'DAI_DOI' ? 'Đại đội phải thuộc một tiểu đoàn' : 'Lớp phải thuộc một đại đội',
+      );
+    }
+  }
+
+  // Không có chỉ mục duy nhất trong schema: khóa phạm vi để hai lần thêm cùng lúc không lọt
+  private async assertTenChuaDung(
+    tx: sql.Transaction,
+    ten: string,
+    idCha: number | null,
+    boQua = 0,
+  ) {
+    const r = await new sql.Request(tx)
+      .input('ten', sql.NVarChar(100), ten)
+      .input('cha', sql.Int, idCha)
+      .input('id', sql.Int, boQua).query(`
+        SELECT 1 AS ok FROM dbo.DON_VI WITH (UPDLOCK, HOLDLOCK)
+        WHERE TenDV = @ten AND ISNULL(ID_DV_Cha, 0) = ISNULL(@cha, 0) AND ID_DV <> @id`);
+    if (r.recordset.length > 0) {
+      throw new ConflictException(`Đã có đơn vị tên "${ten}" ở cùng cấp này`);
+    }
+  }
+
   listTaiKhoan(user: SessionUser) {
     return withSession(this.pool, user, async (tx) => {
       const r = await new sql.Request(tx).query(`
         SELECT ID_ND, TenDangNhap, HoTen, ChucDanh, VaiTro, ID_TD, TrangThai, SoLanDangNhapSai
-        FROM dbo.NGUOI_DUNG ORDER BY ID_ND`);
+        FROM dbo.NGUOI_DUNG ORDER BY ID_ND DESC`);
       return r.recordset;
     });
   }

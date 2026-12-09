@@ -90,6 +90,21 @@ describe('Nhập viện và chuyển tuyến từ lượt khám', () => {
   });
 });
 
+describe('Giấy chuyển tuyến (MB08)', () => {
+  it('trả chẩn đoán của lượt khám để in lên giấy', async () => {
+    const bacSi = await login(app, 'bacsi');
+    const idHv = await hocVienMoi();
+    const { idLk } = await must(
+      bacSi.post('/api/luot-kham').send({ idHv, loaiKham: 'NGOAI_TRU', chanDoan: 'Rách sụn chêm' }),
+    );
+    await must(
+      bacSi.post('/api/chuyen-tuyen').send({ idHv, idLk, noiChuyenDen: 'Viện A', lyDoChuyen: 'x' }),
+    );
+    const [giay] = await must(bacSi.get(`/api/chuyen-tuyen?idLk=${idLk}`));
+    expect(giay.ChanDoan).toBe('Rách sụn chêm');
+  });
+});
+
 describe('Sổ khám bệnh (MB03)', () => {
   it('có đơn vị, sinh hiệu lúc đề nghị khám và số giấy chuyển tuyến', async () => {
     const bacSi = await login(app, 'bacsi');

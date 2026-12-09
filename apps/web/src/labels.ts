@@ -83,6 +83,7 @@ export const HANH_DONG: Record<string, Label> = {
   XEM: { text: 'Xem' },
   THEM: { text: 'Thêm', color: 'blue' },
   SUA: { text: 'Sửa', color: 'gold' },
+  XOA: { text: 'Xóa', color: 'red' },
   GUI_DUYET: { text: 'Gửi duyệt' },
   DUYET: { text: 'Duyệt', color: 'green' },
   HUY: { text: 'Hủy' },

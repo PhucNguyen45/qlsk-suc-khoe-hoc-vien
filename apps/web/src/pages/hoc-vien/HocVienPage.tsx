@@ -63,7 +63,10 @@ export function HocVienPage() {
           },
           ...chiTiet,
           { title: 'Đơn vị', dataIndex: 'ID_DV', render: tenDonVi },
-          { title: 'Tiểu đoàn', dataIndex: 'ID_TD', render: tenDonVi },
+          // Quân y chỉ thấy học viên tiểu đoàn mình nên cột này luôn một giá trị
+          ...(vaiTro === 'QUAN_Y_TD'
+            ? []
+            : [{ title: 'Tiểu đoàn', dataIndex: 'ID_TD' as const, render: tenDonVi }]),
         ]}
         rowKey="ID_HV"
         toolbar={vaiTro === 'VAN_THU' ? <CreateHocVien /> : undefined}

@@ -29,6 +29,28 @@ function ChuyenDot(props: { id: number; viec: string; nhan: string; hoi: string 
   );
 }
 
+function XoaDot({ dot }: { dot: DotKham }) {
+  const mut = useApiAction<void>({
+    method: 'DELETE',
+    path: () => `/dot-kham/${dot.ID_DK}`,
+    invalidate: ['dot-kham'],
+    successText: 'Đã xóa đợt khám',
+  });
+  return (
+    <Popconfirm
+      title={`Xóa đợt "${dot.TenDot}"? Không khôi phục được.`}
+      okText="Xóa đợt"
+      okButtonProps={{ danger: true }}
+      cancelText="Không"
+      onConfirm={() => mut.mutate()}
+    >
+      <Button type="link" danger loading={mut.isPending}>
+        Xóa
+      </Button>
+    </Popconfirm>
+  );
+}
+
 export function DotKhamPage() {
   const { user } = useAuth();
   // Chủ nhiệm xem tiến độ và xác nhận, việc lập và gửi lịch là của văn thư
@@ -98,6 +120,7 @@ export function DotKhamPage() {
             <>
               <SuaDotKham dot={r} />
               <GuiLich idDk={r.ID_DK} tenDot={r.TenDot} />
+              <XoaDot dot={r} />
             </>
           )}
           {r.TrangThai === 'DA_GUI' && (

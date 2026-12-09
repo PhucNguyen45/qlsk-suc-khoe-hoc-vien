@@ -100,6 +100,19 @@ export class DotKhamService {
     });
   }
 
+  /** Chỉ đợt nháp: chưa tiểu đoàn nào nhận lịch nên chưa có gì gắn vào đợt. */
+  xoa(user: SessionUser, idDk: number) {
+    return withSession(this.pool, user, async (tx) => {
+      const r = await new sql.Request(tx)
+        .input('id', sql.Int, idDk)
+        .query(`DELETE FROM dbo.DOT_KHAM WHERE ID_DK = @id AND TrangThai = 'NHAP'`);
+      if (r.rowsAffected[0] === 0) {
+        throw new ConflictException('Chỉ xóa được đợt còn ở trạng thái nháp');
+      }
+      return { idDk };
+    });
+  }
+
   /** Đổi trạng thái chỉ khi đợt đang đúng trạng thái liền trước. */
   chuyen(user: SessionUser, idDk: number, tu: string, den: string) {
     return withSession(this.pool, user, async (tx) => {

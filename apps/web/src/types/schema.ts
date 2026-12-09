@@ -313,6 +313,7 @@ export interface BenhAnChiTiet extends BenhAn {
 // GET /chuyen-tuyen
 export interface GiayChuyen {
   ID_GCT: number;
+  ChanDoan?: string | null;
   SoGiay: string;
   ID_HV: number;
   HoTen: string;

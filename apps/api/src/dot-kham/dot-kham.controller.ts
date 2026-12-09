@@ -1,4 +1,4 @@
-import { Body, Controller, Get, Post, Put } from '@nestjs/common';
+import { Body, Controller, Delete, Get, Post, Put } from '@nestjs/common';
 import { DotKhamService } from './dot-kham.service';
 import { CreateDotKhamDto, DoiLichDto, GuiLichDto } from './dot-kham.dto';
 import { CurrentUser, IdParam, Roles } from '../common/decorators';
@@ -53,6 +53,13 @@ export class DotKhamController {
   @Put(':id')
   sua(@CurrentUser() user: SessionUser, @IdParam() id: number, @Body() dto: CreateDotKhamDto) {
     return this.svc.sua(user, id, dto);
+  }
+
+  @Roles('VAN_THU')
+  @GhiNhatKy('XOA', 'DOT_KHAM')
+  @Delete(':id')
+  xoa(@CurrentUser() user: SessionUser, @IdParam() id: number) {
+    return this.svc.xoa(user, id);
   }
 
   @Roles('VAN_THU')

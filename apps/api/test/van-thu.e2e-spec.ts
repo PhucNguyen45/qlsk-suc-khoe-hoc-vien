@@ -1,6 +1,6 @@
 // Việc của văn thư.
 import type { INestApplication } from '@nestjs/common';
-import { login, must, startApp, taoDotKham } from './helpers';
+import { dotDangKham, login, must, startApp, taoDotKham } from './helpers';
 
 let app: INestApplication;
 beforeAll(async () => {
@@ -202,5 +202,35 @@ describe('Thứ tự danh sách đợt khám', () => {
     );
     const ds = await must(vanThu.get('/api/dot-kham'));
     expect(ds[0].ID_DK).toBe(idDk);
+  });
+});
+
+describe('Xóa đợt khám còn nháp', () => {
+  it('văn thư xóa được đợt nháp, có ghi nhật ký', async () => {
+    const idDk = await taoDotKham(app);
+    const vanThu = await login(app, 'vanthu');
+    await must(vanThu.delete(`/api/dot-kham/${idDk}`));
+    const ds = await must(vanThu.get('/api/dot-kham'));
+    expect(ds.map((d: { ID_DK: number }) => d.ID_DK)).not.toContain(idDk);
+    const nhatKy = await must((await login(app, 'admin')).get('/api/nhat-ky?size=10'));
+    expect(nhatKy).toContainEqual(
+      expect.objectContaining({
+        HanhDong: 'XOA',
+        BangDuLieu: 'DOT_KHAM',
+        KhoaDuLieu: String(idDk),
+      }),
+    );
+  });
+
+  it('đợt đã gửi lịch thì không xóa được; vai trò khác cũng không', async () => {
+    const vanThu = await login(app, 'vanthu');
+    const idDk = await dotDangKham(app);
+    const res = await vanThu.delete(`/api/dot-kham/${idDk}`);
+    expect(res.status).toBe(409);
+    expect(res.body.message).toBe('Chỉ xóa được đợt còn ở trạng thái nháp');
+    const nhap = await taoDotKham(app);
+    for (const ai of ['chunhiem', 'bacsi', 'admin', 'qytd1']) {
+      expect((await (await login(app, ai)).delete(`/api/dot-kham/${nhap}`)).status).toBe(403);
+    }
   });
 });
